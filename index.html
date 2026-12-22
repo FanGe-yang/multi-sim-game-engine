@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模拟器工坊 · 文字模拟器平台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f2329'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h18' stroke='%23d9a441' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+/* ============================================================
+   设计系统 · 模拟器工坊
+   平台外壳：古籍书卷风 · 墨纸金
+   ============================================================ */
+:root{
+  --ink:#23272e; --ink2:#3a4048; --paper:#f3eee2; --card:#fffdf7;
+  --line:#e0d6bf; --gold:#c9a45c; --gold-deep:#9a7b3c; --verm:#9e2f2f;
+  --muted:#8a8070; --ok:#5c8c6e; --warn:#c05f55;
+  --serif:"Noto Serif SC",serif; --sans:"Noto Sans SC",sans-serif;
+  --shadow:0 1px 2px rgba(40,30,10,.06),0 8px 28px rgba(40,30,10,.10);
+  --radius:14px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--sans); color:var(--ink); background:
+    radial-gradient(1200px 500px at 80% -10%, rgba(201,164,92,.14), transparent 60%),
+    radial-gradient(900px 400px at -10% 10%, rgba(158,47,47,.08), transparent 55%),
+    var(--paper);
+  min-height:100vh; line-height:1.55;
+}
+.app{max-width:980px;margin:0 auto;padding:0 16px 70px}
+h1,h2,h3{font-family:var(--serif); margin:0; line-height:1.25}
+button{font-family:var(--sans); cursor:pointer; border:none; background:none; color:inherit}
+input,textarea{font-family:var(--sans)}
+a{color:inherit;text-decoration:none}
+
+/* 顶栏 */
+.topbar{display:flex;align-items:center;gap:12px;padding:16px 0 6px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2a2f36,#1f2329);display:grid;place-items:center;box-shadow:var(--shadow)}
+.brand .mark svg{width:18px;height:18px}
+.brand .bt{font-family:var(--serif);font-weight:900;font-size:18px;letter-spacing:.5px}
+.brand .bt em{font-style:normal;color:var(--gold-deep)}
+.brand .bt small{display:block;font-family:var(--sans);font-weight:400;font-size:11px;color:var(--muted);letter-spacing:2px}
+.topbar .spacer{flex:1}
+.topnav{display:flex;gap:4px}
+.topnav button{padding:8px 12px;border-radius:8px;font-size:13px;color:var(--ink2);transition:.15s}
+.topnav button.active{background:#fff;box-shadow:var(--shadow);color:var(--verm);font-weight:600}
+.topnav button:not(.active):hover{background:rgba(255,255,255,.6)}
+
+/* 视图切换 */
+.view{display:none}
+.view.on{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 首页 hero */
+.hero{text-align:center;padding:38px 10px 26px}
+.hero .kicker{font-size:12px;letter-spacing:4px;color:var(--verm);font-weight:600}
+.hero h1{font-size:clamp(26px,6vw,38px);font-weight:900;margin:10px 0 8px}
+.hero h1 span{color:var(--verm)}
+.hero p{color:var(--ink2);max-width:600px;margin:0 auto;font-size:15px}
+.hero .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;font-size:15px;font-weight:600;transition:.15s;box-shadow:var(--shadow)}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:linear-gradient(135deg,var(--verm),#7d2626);color:#fbead2}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:#fff6e3}
+.btn.dark{background:linear-gradient(135deg,#2a2f36,#1f2329);color:#e8d9b8}
+
+/* 说明条 */
+.hintbar{display:flex;gap:10px;align-items:flex-start;background:#fff9ee;border:1px solid #e8d49a;border-radius:10px;padding:12px 14px;font-size:13px;color:#6d5a2b;margin:18px 0}
+
+/* 模拟器卡片网格 */
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr;gap:16px}}
+.sim-card{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 18px 16px;box-shadow:var(--shadow);overflow:hidden;transition:.18s;
+  border-top:4px solid var(--card-accent,#c9a45c);
+}
+.sim-card:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(40,30,10,.14)}
+.sim-card .genre{font-size:11px;letter-spacing:2px;color:var(--card-acc2,var(--muted));font-weight:600;text-transform:uppercase}
+.sim-card h3{font-size:19px;font-weight:800;margin:6px 0 4px}
+.sim-card .sub{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.sim-card .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.sim-card .chip{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--chipbg,#f2ecdc);color:var(--chipfg,#6d5a2b);border:1px solid var(--chipsb,#e0d6bf)}
+.sim-card .foot{display:flex;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:10px}
+.sim-card .play{font-size:14px;font-weight:700;color:var(--card-accent,var(--verm));display:inline-flex;align-items:center;gap:6px}
+.sim-card .play svg{width:15px;height:15px}
+.sim-card .lives{font-size:12px;color:var(--muted)}
+
+/* 导入卡片 */
+.import-card{
+  background:repeating-linear-gradient(-45deg,#faf5e8,#faf5e8 12px,#f5edda 12px,#f5edda 24px);
+  border:1px dashed var(--gold);border-radius:var(--radius);padding:22px;text-align:center;color:#6d5a2b;
+}
+.import-card h3{font-size:17px;margin-bottom:6px}
+.import-card p{font-size:12.5px;margin:0 0 12px;color:var(--muted)}
+.import-card .big{width:46px;height:46px;margin:0 auto 10px;color:var(--gold-deep)}
+
+/* 导入页 */
+.import-wrap{max-width:680px;margin:0 auto;padding-top:14px}
+.dropzone{
+  border:2px dashed var(--gold);border-radius:var(--radius);background:#fffdf7;padding:34px 20px;
+  text-align:center;color:var(--muted);transition:.2s;cursor:pointer;
+}
+.dropzone.hover{background:#fff6e3;border-color:var(--verm);color:var(--verm)}
+.dropzone svg{width:40px;height:40px;color:var(--gold-deep);margin-bottom:8px}
+.dropzone strong{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
+.dropzone .sub{font-size:12.5px}
+.steps{display:flex;gap:0;margin:20px 0 6px}
+.steps .step{flex:1;text-align:center;font-size:12px;color:var(--muted);position:relative}
+.steps .step b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e5dcc4;color:#6d5a2b;margin-bottom:4px;font-size:13px}
+.steps .step.on b{background:var(--verm);color:#fff}
+.steps .step.on{color:var(--ink);font-weight:600}
+
+/* 解析预览 */
+.parse-result{margin-top:18px}
+.result-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.result-panel .head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:10px;margin-bottom:14px}
+.result-panel .head h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.result-panel .head h3 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.field{margin-bottom:14px}
+.field label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px;font-weight:600;letter-spacing:1px}
+.field input[type=text]{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:9px;font-size:15px;background:#fff}
+.field textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff;min-height:90px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .c{font-size:12px;padding:4px 9px;border-radius:6px;background:#f2ecdc;border:1px solid var(--line);color:#5b4f38}
+.chips .c.del{cursor:pointer;color:var(--verm);display:inline-flex;align-items:center;gap:3px}
+.actions-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.notice{font-size:12.5px;color:var(--muted);line-height:1.7;background:#f6f1e4;border-radius:9px;padding:10px 12px;border-left:3px solid var(--gold)}
+
+/* 游玩页 */
+.play-head{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.play-head .back{width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;box-shadow:var(--shadow);flex:0 0 auto}
+.play-head .back svg{width:18px;height:18px}
+.play-head .t{flex:1;min-width:0}
+.play-head .t h2{font-size:19px;font-weight:800;display:flex;align-items:center;gap:8px}
+.play-head .t .dot{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 0 3px rgba(0,0,0,.05)}
+.play-head .t .sub{font-size:12px;color:var(--muted);font-family:var(--serif)}
+.play-head .save-actions{display:flex;gap:8px}
+.play-head .save-actions button{width:36px;height:36px;border-radius:9px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;box-shadow:var(--shadow)}
+.play-head .save-actions button svg{width:16px;height:16px}
+
+/* 游玩根容器主题 */
+.playroot{
+  --p-panel:#fffdf7; --p-border:#c9a45c; --p-titlebar:#c9a45c; --p-title:#fff;
+  --p-accent:#9a7b3c; --p-body:#3a2f25; --p-dim:#8a8070; --p-warn:#c05f55; --p-ok:#5c8c6e;
+  --p-chipbg:#f2ecdc; --p-chipfg:#5b4f38; --p-chipsb:#e0d6bf;
+}
+/* 时间行 + 剧情区 */
+.narrative{
+  background:var(--p-panel);border:1px solid var(--p-border);border-top:4px solid var(--p-titlebar);
+  border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 20px 18px;margin-top:16px;
+}
+.narrative .time-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--p-border)}
+.narrative .time-row .time{font-family:var(--serif);font-weight:700;color:var(--p-titlebar);font-size:15px;letter-spacing:1px}
+.narrative .time-row .goal{font-size:11px;color:var(--p-dim);text-align:right;max-width:55%}
+.narrative .body{color:var(--p-body);font-size:15.5px;line-height:1.85;white-space:pre-wrap}
+.narrative .body .hl{color:var(--p-warn);font-weight:600}
+
+/* 选项 */
+.choices{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.choice{
+  text-align:left;background:var(--p-panel);border:1px solid var(--p-border);border-left:4px solid var(--p-accent);
+  border-radius:10px;padding:13px 15px;font-size:14.5px;transition:.15s;box-shadow:0 1px 0 rgba(0,0,0,.03);
+}
+.choice:hover{border-color:var(--p-accent);transform:translateX(3px);background:#fffaee}
+.choice .ch{font-family:var(--serif);font-weight:700;color:var(--p-accent);margin-right:6px}
+.choice .fx{display:block;font-size:11.5px;color:var(--p-dim);margin-top:5px}
+
+/* 事件弹层 */
+.overlay{position:fixed;inset:0;background:rgba(20,16,8,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:50;backdrop-filter:blur(2px)}
+.overlay.on{display:flex;animation:fade .2s}
+.event-modal{max-width:560px;width:100%;max-height:82vh;overflow:auto;background:var(--p-panel);border:1px solid var(--p-border);border-top:6px solid var(--p-titlebar);border-radius:16px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.event-modal .em-t{font-family:var(--serif);font-weight:900;color:var(--p-titlebar);font-size:18px;margin-bottom:10px}
+.event-modal .em-b{color:var(--p-body);font-size:15px;line-height:1.8;white-space:pre-wrap}
+.event-modal .em-c{margin-top:18px}
+
+/* 状态卡 */
+.statuscard{
+  background:var(--p-panel);border:1px solid var(--p-border);border-radius:var(--radius);margin-top:16px;
+  overflow:hidden;box-shadow:var(--shadow);
+}
+.statuscard .sc-head{background:var(--p-titlebar);color:var(--p-title);padding:11px 16px;font-family:var(--serif);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.statuscard .sc-head .toggle{margin-left:auto;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:rgba(255,255,255,.15)}
+.statuscard .sc-head .toggle svg{width:15px;height:15px}
+.statuscard .sc-body{display:none;padding:16px}
+.statuscard.open .sc-body{display:block}
+.stat-rows{display:grid;grid-template-columns:1fr;gap:4px}
+@media(min-width:640px){.stat-rows{grid-template-columns:1fr 1fr;gap:4px 18px}}
+.stat-row{display:flex;align-items:center;gap:10px;padding:6px 4px;font-size:13px}
+.stat-row .lab{width:74px;flex:0 0 auto;color:var(--p-body);font-weight:600;font-family:var(--serif)}
+.stat-row .bar{flex:1;height:9px;background:rgba(0,0,0,.08);border-radius:5px;overflow:hidden;min-width:0}
+.stat-row .bar i{display:block;height:100%;border-radius:5px;transition:width .4s ease}
+.stat-row .num{width:64px;text-align:right;color:var(--p-dim);font-variant-numeric:tabular-nums;font-size:12.5px}
+.stat-row .num b{color:var(--p-body)}
+.stat-sep{border-top:1px dashed var(--p-border);margin:8px 0}
+
+/* 指令栏 */
+.cmdbar{
+  margin-top:16px;background:var(--p-panel);border:1px solid var(--p-border);border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow);
+}
+.cmdbar .cb-t{font-size:12px;color:var(--p-dim);letter-spacing:2px;margin-bottom:10px;font-weight:600}
+.cmdbar .cmds{display:flex;flex-wrap:wrap;gap:8px}
+.cmd{
+  font-size:13.5px;font-weight:600;padding:8px 13px;border-radius:20px;border:1px solid var(--p-chipsb);
+  background:var(--p-chipbg);color:var(--p-chipfg);transition:.14s;
+}
+.cmd:hover{background:var(--p-titlebar);color:var(--p-title);border-color:var(--p-titlebar);transform:translateY(-1px)}
+
+/* 自由行动输入 */
+.free-input{display:flex;gap:10px;margin-top:12px}
+.free-input input{flex:1;padding:12px 14px;border:1px solid var(--p-border);border-radius:10px;font-size:16px;background:var(--p-panel)}
+.free-input button{background:var(--p-titlebar);color:var(--p-title);border-radius:10px;padding:0 18px;font-weight:700;font-size:15px;flex:0 0 auto}
+
+/* 结局 */
+.ending{text-align:center;padding:40px 16px}
+.ending .end-badge{display:inline-block;font-family:var(--serif);font-size:13px;letter-spacing:3px;padding:6px 14px;border:1px solid var(--p-border);border-radius:20px;color:var(--p-accent);margin-bottom:16px}
+.ending h2{font-size:clamp(24px,7vw,36px);font-weight:900;color:var(--p-titlebar)}
+.ending p{color:var(--p-body);max-width:560px;margin:14px auto 0;font-size:15.5px;line-height:1.9;white-space:pre-wrap}
+
+/* 存档页 */
+.save-list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.save-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow)}
+.save-item .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-family:var(--serif);font-weight:900;flex:0 0 auto;font-size:16px}
+.save-item .info{flex:1;min-width:0}
+.save-item .info .t{font-family:var(--serif);font-weight:700;font-size:15px}
+.save-item .info .m{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save-item .ops{display:flex;gap:8px;flex:0 0 auto}
+.save-item .ops button{width:34px;height:34px;border-radius:8px;background:#f2ecdc;display:grid;place-items:center;border:1px solid var(--line)}
+.save-item .ops button svg{width:15px;height:15px}
+.save-item .ops .load{background:var(--verm);color:#fff;border-color:var(--verm)}
+
+/* 空态 */
+.empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
+.empty svg{width:44px;height:44px;opacity:.5;margin-bottom:10px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#23272e;color:#f3eee2;padding:11px 20px;border-radius:30px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+footer{text-align:center;color:var(--muted);font-size:12px;padding:26px 0 6px;font-family:var(--serif)}
+
+@media(max-width:480px){
+  .topnav button{font-size:12px;padding:7px 9px}
+  .play-head .save-actions button{width:34px;height:34px}
+  .cmdbar .cmds{gap:7px}
+  .cmd{font-size:12.5px;padding:7px 11px}
+  .narrative .body{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== 顶栏 ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 64 64" fill="none"><path d="M18 22h28M18 32h28M18 42h18" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/></svg></div>
+      <div class="bt">模拟器<em>工坊</em><small>SIMULATOR WORKSHOP</small></div>
+    </div>
+    <div class="spacer"></div>
+    <nav class="topnav">
+      <button data-nav="home" class="active">工坊</button>
+      <button data-nav="import">导入</button>
+      <button data-nav="save">存档</button>
+    </nav>
+  </header>
+
+  <!-- ===== 视图：工坊首页 ===== -->
+  <section class="view on" id="view-home">
+    <div class="hero">
+      <div class="kicker">文字模拟 · 回合制 · 状态养成</div>
+      <h1>一座能<em style="color:var(--verm)">自己长出</em>模拟器的工坊</h1>
+      <p>内置六款主题文字模拟器，全部可玩。你还可以上传任意「设定文档」，工坊会自动解析其中的配色、属性与指令，为你现场生成一款全新的模拟器。</p>
+      <div class="actions">
+        <button class="btn primary" data-go="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0-12L8 7m4-4l4 4M4 17v3h16v-3"/></svg>导入文档生成新模拟器</button>
+        <button class="btn ghost" data-go="home" data-scroll="grid">开始游玩</button>
+      </div>
+    </div>
+    <div class="hintbar">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#9a7b3c" stroke-width="2" style="flex:0 0 auto;margin-top:2px"><path d="M12 8v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      <div>所有模拟器为离线规则引擎，无需联网。存档保存在本机浏览器。想玩作者自己的「网文模拟器」，请直接上传它的设定文档，工坊会当场生成。</div>
+    </div>
+    <h2 style="font-size:20px;font-weight:800;margin-top:6px">内置模拟器</h2>
+    <div class="grid" id="sim-grid"></div>
+    <div class="import-card" style="margin-top:16px" data-go="import">
+      <div class="big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0-12L8 7m4-4l4 4M4 17v3h16v-3"/></svg></div>
+      <h3>上传设定文档，现场生成新模拟器</h3>
+      <p>支持 .docx 设定文档。工坊会自动识别标题、主题配色、属性、状态条与指令，生成一款可立即游玩的模拟器。</p>
+      <button class="btn ghost">去导入 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：导入 ===== -->
+  <section class="view" id="view-import">
+    <div class="import-wrap">
+      <h1 style="font-size:24px;font-weight:900">导入设定文档 · 生成新模拟器</h1>
+      <p style="color:var(--muted);font-size:13.5px;margin:6px 0 16px">上传模拟器设定文档（docx），工坊现场解析，可微调后加入库中。</p>
+      <div class="dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 12-5-5m5 5 5-5M4 20h16"/></svg>
+        <strong>点击选择或拖入 .docx 设定文档</strong>
+        <div class="sub">也可以直接使用内置文档作为样本</div>
+        <input type="file" accept=".docx" id="file-input" style="display:none">
+      </div>
+      <div class="steps" id="steps">
+        <div class="step on"><b>1</b><br>上传文档</div>
+        <div class="step"><b>2</b><br>解析识别</div>
+        <div class="step"><b>3</b><br>微调确认</div>
+        <div class="step"><b>4</b><br>加入工坊</div>
+      </div>
+      <div id="parse-result"></div>
+      <div class="notice" style="margin-top:16px">解析说明：工坊提取设定文档中的标题、主题色、属性/状态条名称与指令词，套用通用回合制引擎生成模拟器。若文档结构特殊，生成的模拟器为「通用型」，属性会尽量对齐原文，剧情事件为通用模板。</div>
+    </div>
+  </section>
+
+  <!-- ===== 视图：存档 ===== -->
+  <section class="view" id="view-save">
+    <h1 style="font-size:24px;font-weight:900;padding-top:14px">我的存档</h1>
+    <p style="color:var(--muted);font-size:13.5px;margin:6px 0 4px">存档保存在本机浏览器，共 <b id="save-count">0</b> 个。</p>
+    <div class="save-list" id="save-list"></div>
+  </section>
+
+  <!-- ===== 视图：游玩 ===== -->
+  <section class="view" id="view-play">
+    <div class="play-head" id="play-head"></div>
+    <div id="play-root"></div>
+  </section>
+
+  <!-- ===== 事件弹层 ===== -->
+  <div class="overlay" id="overlay"></div>
+
+  <footer>模拟器工坊 · 本地离线规则引擎 · 存档仅存于本机</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   数据与工具
+   ============================================================ */
+const $ = (s)=>document.querySelector(s);
+const $$ = (s)=>[...document.querySelectorAll(s)];
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function clamp(v,min,max){return Math.min(max,Math.max(min,v));}
+function rnd(n){return Math.floor(Math.random()*n);}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* ============================================================
+   本地存储（工坊库 + 存档）
+   ============================================================ */
+const LS_KEY='simwork_library_v1';
+const SV_KEY='simwork_saves_v1';
+function loadLibrary(){try{return JSON.parse(localStorage.getItem(LS_KEY))||[]}catch(e){return[]}}
+function saveLibrary(lib){localStorage.setItem(LS_KEY,JSON.stringify(lib));}
+function loadSaves(){try{return JSON.parse(localStorage.getItem(SV_KEY))||[]}catch(e){return[]}}
+function saveSaves(sv){localStorage.setItem(SV_KEY,JSON.stringify(sv));}
+
+/* ============================================================
+   通用回合制引擎
+   ============================================================ */
+function newRun(sim){
+  const stats={};
+  sim.stats.forEach(s=>stats[s.k]={v:s.v});
+  return {sim, t:0, stats, hist:[], flags:{}, ending:null};
+}
+function statV(run,k){return (run.stats[k]&&run.stats[k].v!==undefined)?run.stats[k].v:0;}
+function applyFx(run,fx){
+  if(!fx)return;
+  Object.keys(fx).forEach(k=>{
+    const d=fx[k]; const sm=run.sim.stats.find(s=>s.k===k); if(!sm)return;
+    run.stats[k].v=clamp((run.stats[k].v||0)+d, sm.min!==undefined?sm.min:0, sm.max!==undefined?sm.max:999);
+  });
+}
+function timeLabel(sim,t){
+  try{return sim.timeLabel(t)}catch(e){return '第 '+(t+1)+' 回合'}
+}
+function pushTurn(run, body, opts){
+  opts=opts||{};
+  run.hist.push({t:run.t, time:timeLabel(run.sim,run.t), body, fx:opts.fx, src:opts.src});
+}
+function rollRandom(run){
+  const rs=run.sim.randoms||[]; if(!rs.length)return null;
+  const total=rs.reduce((a,r)=>a+r.weight,0);
+  if(Math.random() > Math.min(0.45, total/120)) return null;
+  let roll=Math.random()*total;
+  for(const r of rs){roll-=r.weight; if(roll<=0)return r;}
+  return rs[rs.length-1];
+}
+function checkEnding(run){
+  if(run.ending)return;
+  const ends=run.sim.endings||[];
+  for(const e of ends){
+    let hit=false;
+    try{hit=e.cond(run)}catch(err){hit=false}
+    if(hit){run.ending=e;return e;}
+  }
+  return null;
+}
+/* 判定触发事件：按回合 + 条件事件 */
+function pendingEvent(run){
+  const sim=run.sim;
+  if(sim.events){const e=sim.events.find(x=>x.at===run.t && !run.flags['ev_'+x.id]); if(e)return e;}
+  if(sim.condEvents){const e=sim.condEvents.find(x=>!run.flags['ev_'+x.id] && (()=>{try{return x.cond(run)}catch(err){return false}})()); if(e)return e;}
+  return null;
+}
+/* 玩家行动（指令 / 自由输入 / 事件选择） */
+function doAction(run, cmd){
+  if(run.ending)return;
+  applyFx(run,cmd.effects||{});
+  const body=cmd.text || ('你选择了「'+cmd.name+'」。');
+  pushTurn(run,body,{fx:cmd.effects,fx2:cmd.showFx!==false});
+  run.t++;
+  /* 随机事件 */
+  const rr=rollRandom(run);
+  if(rr){
+    applyFx(run,rr.effects||{});
+    pushTurn(run, (rr.title?('【'+rr.title+'】 '):'')+rr.text, {fx:rr.effects});
+  }
+  const end=checkEnding(run);
+  render();
+}
+/* 事件选择 */
+function doEventChoice(run,ev,ch){
+  applyFx(run,ch.effects||{});
+  if(ch.text)pushTurn(run,ch.text,{fx:ch.effects});
+  if(ev.once!==false)run.flags['ev_'+ev.id]=true;
+  run.t++;
+  const rr=rollRandom(run);
+  if(rr){applyFx(run,rr.effects||{});pushTurn(run,(rr.title?('【'+rr.title+'】 '):'')+rr.text,{fx:rr.effects});}
+  checkEnding(run);
+  hideOverlay();
+  render();
+}
+/* 自由输入处理 */
+function freeAct(run,raw){
+  const text=raw.trim();
+  if(!text){toast('说点什么再行动吧');return;}
+  const sim=run.sim;
+  const lower=text.toLowerCase();
+  /* 匹配指令关键词 */
+  let matched=sim.commands.find(c=>lower.includes(c.name)||(c.tag&&lower.includes(c.tag)));
+  if(matched){doAction(run,matched);return;}
+  if(lower==='面板'||lower==='状态'||lower==='status'){toast('状态卡已更新');render();return;}
+  if(lower==='帮助'||lower==='help'){toast('可用指令：'+sim.commands.map(c=>c.name).join('、'));return;}
+  if(lower==='存档'||lower==='save'){saveCurrent();return;}
+  if(lower==='读档'||lower==='load'){loadSaveList();return;}
+  /* 通用行动：小幅推进 */
+  applyFx(run,{});
+  pushTurn(run,'你做了「'+text+'」……你的行动在「'+run.sim.title+'」的世界里落下回响。');
+  run.t++;
+  const rr=rollRandom(run);
+  if(rr){applyFx(run,rr.effects||{});pushTurn(run,(rr.title?('【'+rr.title+'】 '):'')+rr.text,{fx:rr.effects});}
+  checkEnding(run);
+  render();
+}
+
+/* ============================================================
+   路由器
+   ============================================================ */
+const current={view:'home', simId:null, run:null};
+function showView(v){
+  current.view=v;
+  $$('.view').forEach(el=>el.classList.remove('on'));
+  const map={'home':'#view-home','import':'#view-import','save':'#view-save','play':'#view-play'};
+  if(map[v])$(map[v]).classList.add('on');
+  $$('.topnav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===v));
+  window.scrollTo(0,0);
+}
+/* ===== 工坊库渲染 ===== */
+function renderHome(){
+  const lib=loadLibrary();
+  const grid=$('#sim-grid'); grid.innerHTML='';
+  if(!lib.length){grid.innerHTML='<div class="empty">还没有任何模拟器，去「导入」生成一个吧。</div>';return;}
+  lib.forEach(s=>{
+    const pal=s.palette;
+    const el=document.createElement('div');
+    el.className='sim-card';
+    el.style.setProperty('--card-accent',pal.border);
+    el.style.setProperty('--card-acc2',pal.accent);
+    const statsCount=s.stats.length, cmdCount=(s.commands||[]).length;
+    const chips=(s.chips||[s.genre]).map(c=>`<span class="chip" style="--chipbg:${pal.chipbg};--chipfg:${pal.chipfg};--chipsb:${pal.chipsb}">${esc(c)}</span>`).join('');
+    el.innerHTML=`
+      <div class="genre" style="color:${pal.accent}">${esc(s.genre||'通用')}</div>
+      <h3>${esc(s.title)}</h3>
+      <div class="sub">${esc(s.tagline||s.subtitle||'')}</div>
+      <div class="meta">${chips}<span class="chip" style="--chipbg:${pal.chipbg};--chipfg:${pal.chipfg};--chipsb:${pal.chipsb}">${statsCount} 项属性</span><span class="chip" style="--chipbg:${pal.chipbg};--chipfg:${pal.chipfg};--chipsb:${pal.chipsb}">${cmdCount} 项指令</span></div>
+      <div class="foot">
+        <button class="play" data-play="${esc(s.id)}">开始游玩<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 5l13 7-13 7V5z"/></svg></button>
+        <span class="lives">${esc(s.author||'内置')} · ${esc(s.timeUnit||'回合')}</span>
+      </div>`;
+    grid.appendChild(el);
+  });
+  $$('[data-play]').forEach(b=>b.onclick=()=>startPlay(b.dataset.play));
+}
+/* ===== 开始/渲染游玩 ===== */
+function startPlay(simId){
+  const lib=loadLibrary();
+  const sim=lib.find(s=>s.id===simId);
+  if(!sim){toast('未找到该模拟器');return;}
+  current.simId=simId; current.run=newRun(sim);
+  pushTurn(current.run,sim.opening||('你开始了《'+sim.title+'》的旅程。'),{src:'opening'});
+  render();
+  showView('play');
+  $('#overlay').classList.remove('on');
+}
+function render(){
+  renderPlayHead();
+  renderPlayBody();
+  bindStatusToggle();
+  renderSaveCount();
+}
+function renderPlayHead(){
+  const sim=current.run.sim;
+  $('#play-head').innerHTML=`
+    <button class="back" data-nav="home" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="t">
+      <h2><span class="dot" style="background:${sim.palette.border}"></span>${esc(sim.title)}</h2>
+      <div class="sub">${esc(sim.subtitle||sim.tagline||'')} · ${esc(timeLabel(sim,current.run.t))}</div>
+    </div>
+    <div class="save-actions">
+      <button title="存档" data-act="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z"/></svg></button>
+      <button title="重开" data-act="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 8-8M4 12V4m0 8h8"/></svg></button>
+    </div>`;
+  $('#play-head').querySelector('[data-nav="home"]').onclick=()=>{showView('home');renderHome();};
+  $('#play-head').querySelector('[data-act="save"]').onclick=saveCurrent;
+  $('#play-head').querySelector('[data-act="restart"]').onclick=restartRun;
+}
+function renderPlayBody(){
+  const run=current.run; if(!run){return;}
+  const sim=run.sim, P=sim.palette;
+  const root=$('#play-root');
+  root.className='playroot';
+  root.style.setProperty('--p-panel',P.panel);
+  root.style.setProperty('--p-border',P.border);
+  root.style.setProperty('--p-titlebar',P.titlebar||P.border);
+  root.style.setProperty('--p-title',P.title||'#fff');
+  root.style.setProperty('--p-accent',P.accent||P.border);
+  root.style.setProperty('--p-body',P.body||'#3a2f25');
+  root.style.setProperty('--p-dim',P.dim||'#8a8070');
+  root.style.setProperty('--p-warn',P.warn||'#c05f55');
+  root.style.setProperty('--p-ok',P.ok||'#5c8c6e');
+  root.style.setProperty('--p-chipbg',P.chipbg||'#f2ecdc');
+  root.style.setProperty('--p-chipfg',P.chipfg||'#5b4f38');
+  root.style.setProperty('--p-chipsb',P.chipsb||'#e0d6bf');
+  if(run.ending){root.innerHTML=endingHTML(run);return;}
+  /* 叙述（最新在前） */
+  const turns=[...run.hist].reverse().slice(0,8).map((h,i)=>{
+    const fx=renderFx(h.fx,h.fx2===false);
+    return `<div class="narrative">
+      <div class="time-row"><div class="time">${esc(h.time)}</div><div class="goal">${esc(sim.goal||'')}</div></div>
+      <div class="body">${esc(h.body)}${fx?`<div style="margin-top:10px;font-size:12.5px;color:var(--p-dim)">${fx}</div>`:''}</div>
+    </div>`;
+  }).join('');
+  /* 快捷行动（= 选项） */
+  const choices=(sim.commands||[]).map(c=>{
+    const fx=renderFx(c.effects);
+    return `<button class="choice" data-cmd="${esc(c.name)}">
+      <span class="ch">〔${esc(c.tag||c.name)}〕</span>${esc(c.desc||c.name)}
+      ${fx?`<span class="fx">${fx}</span>`:''}
+    </button>`;
+  }).join('');
+  const cmdbar=(sim.commands||[]).map(c=>`<button class="cmd" data-cmd="${esc(c.name)}">${esc(c.tag||c.name)}</button>`).join('');
+  root.innerHTML=`
+    ${turns}
+    <div class="cmdbar">
+      <div class="cb-t">快捷指令 · ${esc(sim.timeUnit||'')}</div>
+      <div class="cmds">${cmdbar}</div>
+      <div class="free-input">
+        <input id="freebox" placeholder="自由行动，如：想做什么直接输入…" autocomplete="off">
+        <button id="freebtn">行动</button>
+      </div>
+    </div>
+    ${statusCardHTML(run)}
+  `;
+  $$('[data-cmd]').forEach(b=>b.onclick=()=>{const c=sim.commands.find(x=>x.name===b.dataset.cmd); if(c)doAction(run,c);});
+  $('#freebtn').onclick=()=>{const v=$('#freebox').value;$('#freebox').value='';freeAct(run,v);};
+  $('#freebox').addEventListener('keydown',e=>{if(e.key==='Enter'){const v=e.target.value;e.target.value='';freeAct(run,v);}});
+  /* 检查待触发事件 */
+  const ev=pendingEvent(run);
+  if(ev)openEvent(ev);
+}
+function renderFx(fx,forceOff){
+  if(!fx||forceOff)return '';
+  const parts=Object.keys(fx).map(k=>{
+    const d=fx[k]; if(d===0)return null;
+    const sm=current.run.sim.stats.find(s=>s.k===k);
+    const col=d>0?'var(--p-ok)':'var(--p-warn)';
+    return `${esc(sm?sm.label:k)} ${d>0?'+':'−'}${Math.abs(d)}`;
+  }).filter(Boolean);
+  return parts.length?('效果：'+parts.join('　')):'';
+}
+function statusCardHTML(run){
+  const sim=run.sim, P=sim.palette;
+  const order=['属性','状态','资源','关系','成就'];
+  const grouped=order.map(kind=>{
+    const ss=sim.stats.filter(s=>s.kind===kind);
+    if(!ss.length)return'';
+    const rows=ss.map(s=>{
+      const v=statV(run,s.k); const col=s.color||P.accent;
+      const isBar=(s.max!==undefined&&s.max>s.min);
+      const pct=isBar?clamp((v-s.min)/(s.max-s.min),0,1)*100:0;
+      const bar=isBar?`<span class="bar"><i style="width:${pct}%;background:${col}"></i></span>`:`<span style="flex:1"></span>`;
+      return `<div class="stat-row"><span class="lab">${esc(s.label)}</span>${bar}<span class="num"><b>${v}</b>${s.max!==undefined?'/'+s.max:''}</span></div>`;
+    }).join('');
+    return `<div class="stat-rows">${rows}</div>`+(kind==='状态'||kind==='属性'?'<div class="stat-sep"></div>':'');
+  }).join('');
+  return `<div class="statuscard" id="sc">
+    <div class="sc-head">状态卡 · ${esc(timeLabel(sim,run.t))}<button class="toggle" data-sc-toggle><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="sc-body">${grouped||'<div class="empty">暂无状态</div>'}</div>
+  </div>`;
+  /* 状态卡折叠交互在renderPlayBody之后单独绑定 */
+}
+function bindStatusToggle(){
+  const sc=$('#sc');
+  if(sc&&!sc.dataset.bound){sc.dataset.bound=1;
+    sc.querySelector('[data-sc-toggle]').onclick=()=>sc.classList.toggle('open');
+  }
+}
+function endingHTML(run){
+  const e=run.ending, P=run.sim.palette;
+  return `<div class="ending">
+    <div class="end-badge" style="--p-border:${P.border};--p-accent:${P.accent}">${esc(e.rank||'结局')}</div>
+    <h2>${esc(e.title)}</h2>
+    <p>${esc(e.text||'')}</p>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap">
+      <button class="btn dark" data-act="restart">重新开始</button>
+      <button class="btn ghost" data-nav="home">返回工坊</button>
+    </div>
+  </div>`;
+}
+function openEvent(ev){
+  const run=current.run, sim=run.sim;
+  const P=sim.palette;
+  const choices=ev.choices.map((c,i)=>`
+    <button class="choice" data-ec="${i}" style="border-left-color:${P.accent}">
+      <span class="ch">〔${esc(c.tag||('选择'+(i+1)))}〕</span>${esc(c.text||'继续')}
+    </button>`).join('');
+  $('#overlay').innerHTML=`<div class="event-modal">
+    <div class="em-t">${esc(ev.title||'事件')}</div>
+    <div class="em-b">${esc(ev.text||'')}</div>
+    <div class="em-c">${choices}</div>
+  </div>`;
+  $('#overlay').classList.add('on');
+  $$('[data-ec]').forEach(b=>b.onclick=()=>{const ch=ev.choices[+b.dataset.ec]; if(ch)doEventChoice(run,ev,ch);});
+}
+function hideOverlay(){$('#overlay').classList.remove('on');$('#overlay').innerHTML='';}
+
+/* ===== 存档 ===== */
+function renderSaveCount(){const n=loadSaves().length;$('#save-count').textContent=n;}
+function saveCurrent(){
+  if(!current.run)return;
+  const saves=loadSaves();
+  const snap={simId:current.simId, t:current.run.t, stats:current.run.stats, hist:current.run.hist.slice(0,40), flags:current.run.flags, savedAt:Date.now()};
+  const sim=current.run.sim;
+  saves.unshift({id:'sv'+Date.now(), title:sim.title, snap});
+  saveSaves(saves.slice(0,20));
+  toast('已存档 · '+timeLabel(sim,current.run.t));
+  renderSaveCount();
+}
+function restartRun(){
+  const sim=loadLibrary().find(s=>s.id===current.simId);
+  if(!sim){toast('模拟器已被删除');showView('home');renderHome();return;}
+  current.run=newRun(sim);
+  pushTurn(current.run,sim.opening||('你开始了《'+sim.title+'》的旅程。'),{src:'opening'});
+  render();
+}
+function loadSaveList(){
+  const saves=loadSaves();
+  const box=$('#save-list');
+  if(!saves.length){box.innerHTML='<div class="empty">暂无存档。游玩时点击顶栏「存档」即可保存当前进度。</div>';return;}
+  box.innerHTML=saves.map(s=>{
+    const sim=(loadLibrary().find(x=>x.id===s.snap.simId))||{title:s.title,palette:{border:'#c9a45c'}};
+    const d=new Date(s.savedAt);
+    return `<div class="save-item">
+      <div class="ic" style="background:${(sim.palette&&sim.palette.border)||'#c9a45c'}">${esc((sim.title||'?').slice(0,1))}</div>
+      <div class="info"><div class="t">${esc(s.title)}</div><div class="m">${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · 第 ${s.snap.t+1} 回合</div></div>
+      <div class="ops"><button class="load" data-load="${esc(s.id)}" title="读取"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v5h5M19 20v-5h-5M5 9a8 8 0 0 1 14-2M19 15a8 8 0 0 1-14 2"/></svg></button><button data-del="${esc(s.id)}" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h8l1-14"/></svg></button></div>
+    </div>`;
+  }).join('');
+  $$('[data-load]').forEach(b=>b.onclick=()=>loadSave(b.dataset.load));
+  $$('[data-del]').forEach(b=>b.onclick=()=>delSave(b.dataset.del));
+}
+function loadSave(id){
+  const saves=loadSaves(); const s=saves.find(x=>x.id===id);
+  if(!s){toast('存档不存在');return;}
+  const sim=loadLibrary().find(x=>x.id===s.snap.simId);
+  if(!sim){toast('对应的模拟器已被删除，无法读取');return;}
+  current.simId=sim.id; current.run=newRun(sim);
+  current.run.t=s.snap.t; current.run.stats=s.snap.stats;
+  current.run.hist=s.snap.hist||[]; current.run.flags=s.snap.flags||{};
+  render(); showView('play');
+}
+function delSave(id){
+  saveSaves(loadSaves().filter(x=>x.id!==id)); loadSaveList(); renderSaveCount(); toast('已删除存档');
+}
+
+/* ===== 全局事件绑定 ===== */
+function bindGlobal(){
+  $$('[data-nav]').forEach(b=>b.addEventListener('click',()=>{
+    const v=b.dataset.nav;
+    if(v==='home'){showView('home');renderHome();}
+    else if(v==='import'){showView('import');}
+    else if(v==='save'){showView('save');loadSaveList();}
+    else if(v==='play'){showView('play');}
+  }));
+  $$('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+    const g=b.dataset.go;
+    if(g==='import'){showView('import');}
+    else if(g==='home'){showView('home');renderHome();if(b.dataset.scroll){document.querySelector('.grid').scrollIntoView({behavior:'smooth'})}}
+  }));
+  $$('[data-act]').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.act==='restart')restartRun();
+  }));
+}
+
+/* ============================================================
+   内置模拟器设定库
+   ============================================================ */
+const BUILTIN=[
+/* ---------- 1. 崇祯：帝国挽歌 ---------- */
+{
+  id:'ming', title:'崇祯：帝国挽歌', subtitle:'历史策略 · 明末十七年', genre:'历史', author:'内置', timeUnit:'1回合=1月',
+  tagline:'执掌大明最后十七年，内忧外患间力挽狂澜。',
+  chips:['历史策略','宫阙','内忧外患'],
+  palette:{panel:'#FDFBF7',border:'#9E2F2F',titlebar:'#9E2F2F',title:'#FDFBF7',accent:'#C9A45C',body:'#2B2D2F',dim:'#8A7A68',warn:'#C05F55',ok:'#5C8C6E',chipbg:'#F6E7D8',chipfg:'#7d2626',chipsb:'#E2B8A8'},
+  opening:'崇祯元年·正月。先帝驾崩，信王朱由检临危受命，登基为帝。紫禁城阴云密布：辽东战事吃紧，陕西流民四起，朝堂之上阉党余威尚存。你坐在乾清宫的龙椅上，手中握着先帝留下的烂摊子。\n\n国库空虚，民心动荡，内有流寇外有后金——这十七年，是延续国祚，还是中兴大明？由你裁决。',
+  goal:'目标：延续国祚，中兴大明。',
+  timeUnit_t:null,
+  timeLabel:(t)=>{const n=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17][t/12|0]||17;const y=['元','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七'][n-1];const m=['正','二','三','四','五','六','七','八','九','十','冬','腊'][t%12];return '崇祯'+y+'年 · '+m+'月';},
+  stats:[
+    {k:'皇权',label:'皇权',kind:'属性',min:0,max:100,v:40,color:'#C9A45C'},
+    {k:'威望',label:'威望',kind:'属性',min:0,max:100,v:50,color:'#9E2F2F'},
+    {k:'暴戾',label:'暴戾',kind:'属性',min:0,max:100,v:10,color:'#C05F55'},
+    {k:'国库',label:'国库(万两)',kind:'资源',min:0,max:30,v:12,color:'#C9A45C'},
+    {k:'粮草',label:'粮草',kind:'资源',min:0,max:100,v:40,color:'#C9A45C'},
+    {k:'民心',label:'民心',kind:'状态',min:0,max:100,v:35,color:'#C05F55'},
+    {k:'军心',label:'军心',kind:'状态',min:0,max:100,v:55,color:'#5C8C6E'},
+    {k:'辽东防线',label:'辽东防线',kind:'状态',min:0,max:100,v:50,color:'#5C8C6E'},
+    {k:'流寇之势',label:'流寇之势',kind:'关系',min:0,max:100,v:40,color:'#C05F55'},
+    {k:'后金兵锋',label:'后金兵锋',kind:'关系',min:0,max:100,v:45,color:'#C05F55'}
+  ],
+  commands:[
+    {name:'上朝理政',tag:'朝政',desc:'召群臣议事，定国策',effects:{皇权:3,民心:-2,国库:-1}},
+    {name:'整顿吏治',tag:'吏治',desc:'严查贪腐，整肃朝纲',effects:{暴戾:3,皇权:2,国库:2,民心:-3}},
+    {name:'加征赋税',tag:'加税',desc:'充实国库，民怨沸腾',effects:{国库:3,粮草:2,民心:-6}},
+    {name:'减免赋税',tag:'减税',desc:'与民休息，缓和民怨',effects:{国库:-3,民心:5,粮草:-1}},
+    {name:'调拨赈灾',tag:'赈灾',desc:'开仓放粮，安顿流民',effects:{国库:-3,民心:6,流寇之势:-2}},
+    {name:'调兵御边',tag:'御边',desc:'增援辽东，抵御后金',effects:{国库:-2,军心:-2,辽东防线:4,后金兵锋:-2}},
+    {name:'招抚流寇',tag:'招抚',desc:'许以厚利，收编降军',effects:{国库:-3,流寇之势:-3,民心:2,暴戾:1}},
+    {name:'御驾亲征',tag:'亲征',desc:'亲临前线，激励士气',effects:{皇权:4,威望:3,军心:4,暴戾:2,国库:-4,后金兵锋:-3}}
+  ],
+  events:[
+    {id:'liaodong',at:2,title:'辽东急报',text:'皇太极率八旗铁骑叩关，锦州告急。前线奏报如雪片般飞入紫禁城。',choices:[
+      {tag:'调兵',text:'抽调边军驰援锦州',effects:{国库:-3,辽东防线:5,后金兵锋:-3,军心:-2}},
+      {tag:'议和',text:'遣使议和，暂避锋芒',effects:{后金兵锋:3,皇权:-3,辽东防线:-2,国库:-2}},
+      {tag:'固守',text:'严令坚守，不轻出战',effects:{军心:-3,辽东防线:-1,后金兵锋:1}}]},
+    {id:'liumin',at:4,title:'陕西民变',text:'大旱绝收，王二于陕西聚众揭竿，流民潮水般涌动。',choices:[
+      {tag:'剿抚',text:'调兵进剿，同时赈济',effects:{国库:-4,流寇之势:-4,军心:-2}},
+      {tag:'招抚',text:'招降纳叛，给田安置',effects:{国库:-3,流寇之势:-3,民心:3}},
+      {tag:'强硬',text:'全力围剿，杀一儆百',effects:{暴戾:5,流寇之势:-2,民心:-6}}]},
+    {id:'dangzheng',at:6,title:'党争再起',text:'东林余党欲复起，与阉党残余在朝堂上互相攻讦，奏章堆满御案。',choices:[
+      {tag:'调和',text:'居中调和，两派并治',effects:{皇权:2,国库:-1}},
+      {tag:'扶东林',text:'起用东林，清议肃朝',effects:{暴戾:-2,皇权:2,民心:3,阉党:-2}},
+      {tag:'留阉党',text:'倚重阉党旧部掌权',effects:{暴戾:4,皇权:-2,国库:2}}]},
+    {id:'tianzai',at:8,title:'旱蝗天灾',text:'京畿大旱，飞蝗蔽日，禾稼尽毁，饿殍载道。',choices:[
+      {tag:'大赈',text:'倾国库全力赈灾',effects:{国库:-5,民心:8,粮草:-3}},
+      {tag:'平粜',text:'开仓平抑粮价',effects:{国库:-2,民心:4,粮草:-3}},
+      {tag:'放任',text:'国力有限，暂不理会',effects:{民心:-8,流寇之势:4}}]},
+    {id:'wenyi',at:12,title:'大疫流行',text:'江南瘟疫蔓延，商路断绝，税赋大减，哀声遍野。',choices:[
+      {tag:'施药',text:'派太医施药抚民',effects:{国库:-3,民心:4,声望:2}},
+      {tag:'封疫',text:'隔离疫区，严防扩散',effects:{民心:-4,流寇之势:2}},
+      {tag:'照常',text:'不作理会，维持税制',effects:{民心:-6,国库:1}}]}
+  ],
+  condEvents:[
+    {id:'minbian',cond:(r)=>statV(r,'民心')<=18,title:'民变蜂起',text:'民怨积深，多地揭竿而起，官军疲于奔命，大明江山摇摇欲坠。',choices:[
+      {tag:'绥靖',text:'下罪己诏，大赦减税',effects:{民心:10,国库:-4,暴戾:-2}},
+      {tag:'镇压',text:'调集大军血腥镇压',effects:{暴戾:6,流寇之势:-3,民心:-8}}]},
+    {id:'junbing',cond:(r)=>statV(r,'国库')<=4,title:'军饷告竭',text:'国库见底，边军数月无饷，哗变一触即发。',choices:[
+      {tag:'借饷',text:'向江南士绅借饷',effects:{国库:6,民心:-4}},
+      {tag:'拖欠',text:'勒紧腰带，先拖一阵',effects:{军心:-10,国库:1}}]}
+  ],
+  randoms:[
+    {weight:18,title:'宦官干政',text:'内廷宦官结党营私，中饱私囊，朝政愈乱。',effects:{皇权:-2,国库:-2}},
+    {weight:14,title:'边将索饷',text:'辽东将领以缺饷为名索要钱粮，否则按兵不动。',effects:{国库:-3,军心:-2}},
+    {weight:16,title:'流寇劫掠',text:'流寇流窜数省，劫掠州县，官军尾随追剿无功。',effects:{流寇之势:3,民心:-3}},
+    {weight:14,title:'忠臣进言',text:'有直言敢谏之臣痛陈时弊，若听之可挽民心。',effects:{威望:2,民心:2}},
+    {weight:12,title:'天灾异象',text:'地震、彗星等异象频现，民间谣言四起，人心惶惶。',effects:{民心:-3,暴戾:1}}
+  ],
+  endings:[
+    {cond:(r)=>statV(r,'民心')<=0,rank:'国祚倾覆',title:'民变亡国',text:'民怨如决堤之洪，流寇攻破城池，京师震动。史官落笔：明之亡，亡于民心之尽。你的十七年，终究未能挽住倾颓的江山。'},
+    {cond:(r)=>statV(r,'后金兵锋')>=100,rank:'山河易主',title:'辽东溃败',text:'后金铁骑长驱直入，山海关告破，京师陷落。你望着城下的烽烟，大明二百七十六年的国祚，在此画上句点。'},
+    {cond:(r)=>statV(r,'皇权')<=0,rank:'大权旁落',title:'权臣当道',text:'朝纲尽失，权臣武将挟制中枢，你成了有名无实的傀儡天子，一声叹息，无力回天。'},
+    {cond:(r)=>r.t>=204&&statV(r,'民心')>=70&&statV(r,'国库')>=22&&statV(r,'辽东防线')>=70,rank:'中兴之主',title:'中兴大明',text:'流寇渐平，边患暂宁，国库充盈，民心归附。史书称你为「中兴之君」——你亲手为大明王朝续上了新的气运。'},
+    {cond:(r)=>r.t>=204,rank:'时局维艰',title:'勉力维持',text:'十七年过去了，你既未中兴，也未被推翻。大明在你手中摇摇晃晃地活着——这或许已是乱世里最体面的结局。'}
+  ]
+},
+/* ---------- 2. 高中模拟器 · 三年之约 ---------- */
+{
+  id:'high', title:'高中模拟器 · 三年之约', subtitle:'青春校园 · 高考倒计时', genre:'校园', author:'内置', timeUnit:'1回合=1月',
+  tagline:'踏进高中校门那刻起，三年的时间就开始倒流。',
+  chips:['青春','校园','高考'],
+  palette:{panel:'#FEFEF0',border:'#4A90E2',titlebar:'#4A90E2',title:'#FFFFFF',accent:'#50C878',body:'#2C3E50',dim:'#7f9bb0',warn:'#FF6B6B',ok:'#50C878',chipbg:'#e6f0fa',chipfg:'#2c5a8a',chipsb:'#bfd6ec'},
+  opening:'九月，你踏进这所高中的大门。蝉鸣渐歇，分班榜前人头攒动。\n\n这里没有月光宝盒，只有三年的时间，一场高考，和无数个可以重来却终究回不去的选择。你是这所高中里最普通的一名新生——姓名、天赋、性格，由你自己书写。',
+  goal:'目标：三年后的高考，为青春画一个无悔的句号。',
+  timeLabel:(t)=>{const p=['高一上','高一下','高二上','高二下','高三上','高三下'];const term=t/6|0;const m=t%6+1;return (p[term<6?term:5])+' · '+m+'月';},
+  stats:[
+    {k:'智力',label:'智力',kind:'属性',min:0,max:100,v:40,color:'#4A90E2'},
+    {k:'情商',label:'情商',kind:'属性',min:0,max:100,v:40,color:'#9B59B6'},
+    {k:'体魄',label:'体魄',kind:'属性',min:0,max:100,v:40,color:'#50C878'},
+    {k:'魅力',label:'魅力',kind:'属性',min:0,max:100,v:40,color:'#FFB7C5'},
+    {k:'家境',label:'家境',kind:'属性',min:0,max:100,v:40,color:'#F7B500'},
+    {k:'自律',label:'自律',kind:'属性',min:0,max:100,v:40,color:'#F7B500'},
+    {k:'体力',label:'体力',kind:'状态',min:0,max:100,v:80,color:'#50C878'},
+    {k:'精力',label:'精力',kind:'状态',min:0,max:100,v:80,color:'#50C878'},
+    {k:'压力',label:'压力',kind:'状态',min:0,max:100,v:20,color:'#FF6B6B'},
+    {k:'成绩',label:'成绩',kind:'状态',min:0,max:100,v:40,color:'#F7B500'},
+    {k:'零花钱',label:'零花钱',kind:'资源',min:0,max:100,v:30,color:'#F7B500'},
+    {k:'纪律分',label:'纪律分',kind:'资源',min:0,max:100,v:80,color:'#FF6B6B'},
+    {k:'死党',label:'死党情谊',kind:'关系',min:0,max:100,v:50,color:'#50C878'},
+    {k:'班主任',label:'班主任好感',kind:'关系',min:0,max:100,v:50,color:'#4A90E2'},
+    {k:'暗恋',label:'暗恋对象',kind:'关系',min:0,max:100,v:50,color:'#FFB7C5'}
+  ],
+  commands:[
+    {name:'学习',tag:'学习',desc:'上自习、刷题、背单词',effects:{智力:3,成绩:3,自律:1,精力:-8,压力:5}},
+    {name:'考试',tag:'考试',desc:'模拟考 / 随堂测验',effects:{成绩:2,智力:2,压力:6,精力:-6}},
+    {name:'社交',tag:'社交',desc:'和同学打球、聊天、组队',effects:{情商:3,死党:4,压力:-4,精力:-4}},
+    {name:'恋爱',tag:'恋爱',desc:'靠近那个让你心跳的人',effects:{暗恋:5,压力:-6,精力:-4,纪律分:-2}},
+    {name:'运动',tag:'运动',desc:'操场跑圈、打篮球',effects:{体魄:3,体力:4,压力:-5,精力:-4}},
+    {name:'娱乐',tag:'娱乐',desc:'网吧通宵 / 刷手机 / 看小说',effects:{压力:-8,精力:3,自律:-4,纪律分:-3,零花钱:-2}},
+    {name:'睡觉',tag:'睡觉',desc:'好好补一觉',effects:{精力:12,体力:6,成绩:-1}},
+    {name:'打工',tag:'打工',desc:'课余兼职赚零花',effects:{零花钱:4,精力:-6,压力:3,体魄:-1}}
+  ],
+  events:[
+    {id:'fenban',at:1,title:'开学分班',text:'分班结果揭晓，你被分到了「火箭班」隔壁的普通班。班主任老周推了推眼镜，扫了你一眼。',choices:[
+      {tag:'打探',text:'主动搭话，混个眼熟',effects:{班主任:4,情商:2}},
+      {tag:'观察',text:'先摸清班里格局再说',effects:{情商:1,压力:2}},
+      {tag:'独行',text:'谁都不理，安静坐下',effects:{死党:-2,自律:1}}]},
+    {id:'kaoshi1',at:5,title:'第一次月考',text:'高一第一次月考，考场里笔尖沙沙作响，你握笔的手心有些冒汗。',choices:[
+      {tag:'硬拼',text:'全力以赴，考出真水平',effects:{成绩:3,压力:8,智力:2}},
+      {tag:'稳扎',text:'保基础题，不冒进',effects:{成绩:1,压力:2}},
+      {tag:'放弃',text:'随便写写，蒙混过关',effects:{成绩:-6,压力:-3}}]},
+    {id:'wenli',at:8,title:'文理分科',text:'文理分科表发到手里，班主任意味深长地提醒：「想清楚，这一步定了方向。」',choices:[
+      {tag:'理科',text:'选理科，拼前途',effects:{智力:3,成绩:2,压力:3}},
+      {tag:'文科',text:'选文科，稳情怀',effects:{情商:3,成绩:2}},
+      {tag:'随缘',text:'随大流，选人数多的',effects:{压力:1}}]},
+    {id:'yunhui',at:16,title:'校运会',text:'运动会开幕，操场上彩旗招展。广播里点名让你报名。',choices:[
+      {tag:'参赛',text:'报个短跑，出出风头',effects:{体魄:4,魅力:3,死党:3,精力:-6}},
+      {tag:'助威',text:'当拉拉队，经营人缘',effects:{情商:3,魅力:2,死党:2}},
+      {tag:'溜号',text:'借机逃课去网吧',effects:{纪律分:-5,压力:-4,自律:-2}}]},
+    {id:'gaosan',at:24,title:'高三冲刺',text:'黑板上的倒计时牌翻到「距高考 xxx 天」。全班都红了眼，你也被推着往前走。',choices:[
+      {tag:'拼命',text:'狠下心，全力冲刺',effects:{智力:4,成绩:4,精力:-12,压力:8,健康:-2}},
+      {tag:'稳住',text:'按自己的节奏复习',effects:{成绩:2,压力:-2,自律:2}},
+      {tag:'摆烂',text:'累了，先歇歇再说',effects:{压力:-6,成绩:-5}}]}
+  ],
+  condEvents:[
+    {id:'bengle',cond:(r)=>statV(r,'压力')>=100,title:'心态崩了',text:'压力像潮水漫过头顶，你躲在被子里不想去上学，耳边全是责备与期望。',choices:[
+      {tag:'倾诉',text:'找死党/班主任聊聊',effects:{压力:-25,死党:4,班主任:4}},
+      {tag:'宣泄',text:'疯玩一天彻底放空',effects:{压力:-30,纪律分:-3,精力:4}},
+      {tag:'硬扛',text:'咬咬牙，什么都不说',effects:{压力:-8,健康:-3}}]},
+    {id:'qingjia',cond:(r)=>statV(r,'纪律分')<=12,title:'请家长',text:'违纪记录堆积，班主任黑着脸拨通了家里的电话。',choices:[
+      {tag:'认错',text:'当面检讨，保证改正',effects:{纪律分:20,自律:3,压力:6}},
+      {tag:'抵赖',text:'死不承认，硬扛到底',effects:{纪律分:8,班主任:-8,压力:8}}]}
+  ],
+  randoms:[
+    {weight:18,title:'早自习',text:'晨读时困得睁不开眼，头一点一点像小鸡啄米。',effects:{精力:-5,智力:1}},
+    {weight:15,title:'小测验',text:'老师突袭随堂测验，你措手不及。',effects:{成绩:-1,压力:3}},
+    {weight:16,title:'食堂加餐',text:'食堂阿姨今天多给了你半勺肉。',effects:{体力:4,死党:1}},
+    {weight:13,title:'手机被没收',text:'上课玩手机被老师逮个正着。',effects:{纪律分:-4,压力:3}},
+    {weight:15,title:'偶然对视',text:'走廊里，你和她/他擦肩而过，心跳漏了一拍。',effects:{暗恋:3,魅力:1}}
+  ],
+  endings:[
+    {cond:(r)=>statV(r,'压力')>=100,rank:'遗憾收场',title:'心态爆炸',text:'三年堆积的压力终于压垮了你。你没能走进高考考场，青春以一种仓促而遗憾的方式收尾。若干年后你会想：如果那天没崩就好了。'},
+    {cond:(r)=>statV(r,'纪律分')<=0,rank:'记过退学',title:'荒废的青春',text:'违纪记录满了，学校下了最后通牒。你的高中以一场不光彩的退学告终，三年之约，终究没能赴约。'},
+    {cond:(r)=>r.t>=36&&statV(r,'成绩')>=80,rank:'金榜题名',title:'不负三年',text:'放榜那天，你的名字赫然在列。走出考场那一刻，三年来所有的熬夜、刷题和眼泪，都化作了胸口的滚烫。青春散场，但前路正长。'},
+    {cond:(r)=>r.t>=36,rank:'结果未定',title:'尘埃落定',text:'高考落幕，成绩有惊无险，谈不上辉煌，也不算太糟。你背着行囊走出校门，回头看了一眼，那三年的时光，就留在身后了。'}
+  ]
+},
+/* ---------- 3. 江湖模拟器 ---------- */
+{
+  id:'jianghu', title:'江湖模拟器 · 高自由度武侠', subtitle:'武侠养成 · 快意恩仇', genre:'武侠', author:'内置', timeUnit:'1回合=1时辰',
+  tagline:'刀光剑影，恩怨情仇，你执笔书写自己的江湖。',
+  chips:['武侠','高自由','快意'],
+  palette:{panel:'#000000',border:'#E63946',titlebar:'#E63946',title:'#000000',accent:'#D4AF37',body:'#FFB3B3',dim:'#C05A5A',warn:'#E63946',ok:'#D4AF37',chipbg:'#2a0f12',chipfg:'#ffd7d7',chipsb:'#6a2230'},
+  opening:'大昭景和三年，天下纷争四起，江湖暗流涌动。\n\n你是这座刀光剑影的江湖里一个名不见经传的少侠——姓名、出身、天赋，皆由你自己定夺。有人为名，有人为利，有人只为一口不平气。你要在这血雨腥风里，走出怎样的路？',
+  goal:'目标：在江湖中活出你自己的传说。',
+  timeLabel:(t)=>{const s=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][t%12];return '第'+(t+1)+'回合 · '+s+'时';},
+  stats:[
+    {k:'根骨',label:'根骨',kind:'属性',min:0,max:100,v:50,color:'#D4AF37'},
+    {k:'悟性',label:'悟性',kind:'属性',min:0,max:100,v:50,color:'#E63946'},
+    {k:'身法',label:'身法',kind:'属性',min:0,max:100,v:50,color:'#D4AF37'},
+    {k:'臂力',label:'臂力',kind:'属性',min:0,max:100,v:50,color:'#D4AF37'},
+    {k:'魅力',label:'魅力',kind:'属性',min:0,max:100,v:50,color:'#D4AF37'},
+    {k:'气运',label:'气运',kind:'属性',min:0,max:100,v:50,color:'#D4AF37'},
+    {k:'内力',label:'内力',kind:'状态',min:0,max:100,v:80,color:'#D4AF37'},
+    {k:'体力',label:'体力',kind:'状态',min:0,max:100,v:90,color:'#D4AF37'},
+    {k:'气血',label:'气血',kind:'状态',min:0,max:100,v:85,color:'#E63946'},
+    {k:'伤势',label:'伤势',kind:'状态',min:0,max:100,v:0,color:'#E63946'},
+    {k:'银两',label:'银两',kind:'资源',min:0,max:200,v:50,color:'#D4AF37'},
+    {k:'声望',label:'声望',kind:'关系',min:0,max:100,v:40,color:'#D4AF37'},
+    {k:'善恶',label:'善恶',kind:'关系',min:0,max:100,v:50,color:'#D4AF37'},
+    {k:'门派',label:'门派好感',kind:'关系',min:0,max:100,v:30,color:'#E63946'}
+  ],
+  commands:[
+    {name:'修炼',tag:'修炼',desc:'打坐行气，增长功力',effects:{内力:6,气血:3,伤势:-2,体力:-8}},
+    {name:'打坐',tag:'打坐',desc:'调息养神，恢复气力',effects:{内力:4,体力:6,伤势:-3}},
+    {name:'行侠',tag:'行侠',desc:'惩恶扬善，路见不平',effects:{声望:5,银两:3,善恶:4,气血:-6,伤势:1}},
+    {name:'任务',tag:'任务',desc:'接取江湖委托赚银两',effects:{银两:7,声望:3,体力:-8,伤势:2}},
+    {name:'游历',tag:'游历',desc:'四处闯荡，增长见闻',effects:{气运:2,悟性:2,体力:-5}},
+    {name:'结交',tag:'结交',desc:'广交豪杰，经营人脉',effects:{魅力:2,声望:2,门派:3}},
+    {name:'论剑',tag:'论剑',desc:'与人切磋，磨砺武艺',effects:{臂力:3,声望:3,气血:-8,伤势:3}},
+    {name:'闭关',tag:'闭关',desc:'闭关潜修，冲击瓶颈',effects:{内力:9,悟性:3,气血:-5,体力:-12}}
+  ],
+  events:[
+    {id:'qiyu',at:3,title:'藏经阁奇遇',text:'你在少林藏经阁外偶遇一位扫地老僧，他忽而抬眼：「小友，可愿听老衲一句？」',choices:[
+      {tag:'受教',text:'恭恭敬敬请教武学',effects:{悟性:5,内力:4}},
+      {tag:'试探',text:'出言相激，求个了断',effects:{臂力:2,悟性:2,声望:2}},
+      {tag:'离开',text:'不惹是非，转身离去',effects:{气运:2}}]},
+    {id:'choujia',at:6,title:'仇家寻仇',text:'当年结下的梁子找上门来，对方带着一帮人堵在巷口，刀光凛冽。',choices:[
+      {tag:'迎战',text:'拔刀，血战到底',effects:{气血:-12,伤势:8,声望:4,善恶:1}},
+      {tag:'周旋',text:'虚与委蛇，寻机脱身',effects:{身法:3,声望:-2}},
+      {tag:'低头',text:'赔礼求饶，暂避锋芒',effects:{声望:-8,善恶:-2}}]},
+    {id:'dabi',at:9,title:'名门大比',text:'三年一度的英雄大会召开，各派弟子齐聚，比武台四周人头攒动。',choices:[
+      {tag:'上台',text:'登台较技，扬名立万',effects:{声望:6,臂力:3,气血:-8,伤势:4}},
+      {tag:'观战',text:'台下观摩，偷学招式',effects:{悟性:4}},
+      {tag:'押注',text:'押宝胜负，赚笔快钱',effects:{银两:6,声望:-2}}]},
+    {id:'modang',at:12,title:'魔教来袭',text:'魔教高手夜袭门派，火光冲天，危急关头需要你挺身而出。',choices:[
+      {tag:'死战',text:'以命相搏，护门周全',effects:{声望:8,气血:-15,伤势:9,善恶:3}},
+      {tag:'救援',text:'护住师门弟子后撤',effects:{门派:6,声望:3,伤势:3}},
+      {tag:'避战',text:'保全自身，隐遁而去',effects:{门派:-8,声望:-6}}]}
+  ],
+  condEvents:[
+    {id:'zhongshang',cond:(r)=>statV(r,'气血')<=20,title:'重伤垂危',text:'你浑身是血倒在荒野，眼前的世界忽明忽暗，意识开始模糊。',choices:[
+      {tag:'自救',text:'运气疗伤，强行续命',effects:{气血:18,内力:-10,伤势:2}},
+      {tag:'求救',text:'用尽最后力气呼救',effects:{气血:12,气运:2}},
+      {tag:'托付',text:'把后事托付给友人',effects:{气血:8,声望:2}}]},
+    {id:'shizhong',cond:(r)=>statV(r,'伤势')>=100,title:'伤势过重',text:'旧伤未愈又添新伤，你终于支撑不住，栽倒下去。',choices:[
+      {tag:'死磕',text:'赌上性命，再战一场',effects:{气血:-30,声望:5}},
+      {tag:'求医',text:'遍寻名医，倾尽家财',effects:{银两:-15,伤势:-40,气血:10}}]}
+  ],
+  randoms:[
+    {weight:16,title:'江湖旧怨',text:'有人看你不顺眼，当街叫嚣。',effects:{声望:-1,伤势:1}},
+    {weight:14,title:'路见不平',text:'你撞见恶霸欺凌弱小，出手还是路过？',effects:{善恶:2,声望:2}},
+    {weight:15,title:'夜观星象',text:'你于月下悟得一丝武学真意。',effects:{悟性:2,内力:2}},
+    {weight:13,title:'市井流言',text:'关于你的传言在江湖上悄悄流传。',effects:{声望:3}},
+    {weight:12,title:'旧识相遇',text:'昔日故人街头偶遇，把酒言欢。',effects:{银两:-2,魅力:2}}
+  ],
+  endings:[
+    {cond:(r)=>statV(r,'气血')<=0,rank:'陨落江湖',title:'身死道消',text:'刀剑无眼，江湖无情。你倒在风雪里，鲜血在雪地上开出红梅。江湖不会记住每一个名字，但你的故事，曾有血有肉地活过一场。'},
+    {cond:(r)=>statV(r,'伤势')>=100,rank:'重伤难治',title:'英雄迟暮',text:'一身旧伤让你再难施展武功，你选择了归隐。多年后，有人在茶楼里讲起当年那个刀客的传闻——真真假假，已无人知晓。'},
+    {cond:(r)=>r.t>=72&&statV(r,'内力')>=100&&statV(r,'声望')>=90&&statV(r,'善恶')>=70,rank:'一代大侠',title:'名震天下',text:'江湖再无人不知你的名号。你扶危济困、快意恩仇，成为无数少年向往的模样。史书无载，但江湖世代相传着你的传说。'},
+    {cond:(r)=>r.t>=72&&statV(r,'内力')>=100&&statV(r,'声望')>=90,rank:'一代枭雄',title:'恶名远扬',text:'你以铁腕与狠辣立威，江湖人闻你名而色变。你在刀尖上起舞，用血与名号写就属于自己的规矩。是非功过，留待后人评说。'},
+    {cond:(r)=>r.t>=72,rank:'倦鸟归林',title:'隐退江湖',text:'恩怨终有尽时。你卸下刀剑，在江南寻了一处小院住下，偶尔想起那些快意恩仇的岁月，只是笑笑。江湖依然热闹，而你已不再需要它。'}
+  ]
+},
+/* ---------- 4. 山村动物大师 ---------- */
+{
+  id:'village', title:'山村动物大师', subtitle:'种田经营 · 万物有灵', genre:'田园', author:'内置', timeUnit:'1回合=1月',
+  tagline:'回到雾隐村，与万物缔结契约，三年建成世外桃源。',
+  chips:['种田','经营','灵兽'],
+  palette:{panel:'#FDF6E3',border:'#2E8B57',titlebar:'#2E8B57',title:'#FFFFFF',accent:'#D2691E',body:'#2F4F4F',dim:'#7a8a68',warn:'#FF4500',ok:'#2E8B57',chipbg:'#e4f0e4',chipfg:'#1f6b42',chipsb:'#bfdcbf'},
+  opening:'你厌倦了城市里的喧嚣，回到深山腹地的老家「雾隐村」。山清水秀，鸡犬相闻，你本打算躺平度过这一生。\n\n可就在你决定摆烂的那晚，「万灵契约系统」意外激活了——田里的田鼠、溪边的野兔、深林的黑熊，都成了可以结交的伙伴。三年，复兴这座村庄，收集十二生肖神兽，把雾隐村建成世外桃源。',
+  goal:'目标：三年内复兴村庄，集齐十二生肖神兽。',
+  timeLabel:(t)=>{const y=2026+(t/12|0);const m=t%12+1;const jq=['立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至','小寒','大寒'];return y+'年 · '+m+'月 · '+jq[t%24];},
+  stats:[
+    {k:'体能',label:'体能',kind:'属性',min:0,max:100,v:50,color:'#2E8B57'},
+    {k:'灵性',label:'灵性',kind:'属性',min:0,max:100,v:50,color:'#9370DB'},
+    {k:'技巧',label:'技巧',kind:'属性',min:0,max:100,v:50,color:'#D2691E'},
+    {k:'声望',label:'声望',kind:'属性',min:0,max:100,v:40,color:'#FFD700'},
+    {k:'体力',label:'体力',kind:'状态',min:0,max:100,v:80,color:'#D2691E'},
+    {k:'饱食度',label:'饱食度',kind:'状态',min:0,max:100,v:70,color:'#FFD700'},
+    {k:'健康',label:'健康',kind:'状态',min:0,max:100,v:90,color:'#2E8B57'},
+    {k:'现金',label:'现金',kind:'资源',min:0,max:200,v:20,color:'#FFD700'},
+    {k:'契约点',label:'契约点',kind:'资源',min:0,max:200,v:30,color:'#9370DB'},
+    {k:'契约兽',label:'契约兽',kind:'资源',min:0,max:12,v:0,color:'#9370DB'},
+    {k:'村长',label:'村长好感',kind:'关系',min:0,max:100,v:40,color:'#D2691E'},
+    {k:'村民',label:'村民好感',kind:'关系',min:0,max:100,v:40,color:'#2E8B57'}
+  ],
+  commands:[
+    {name:'探索',tag:'探索',desc:'进山 / 溪流 / 农田寻宝',effects:{技巧:3,体能:2,体力:-10,健康:-2}},
+    {name:'抓捕',tag:'抓捕',desc:'设陷阱抓野生动物',effects:{契约点:5,现金:2,体力:-10,健康:-5}},
+    {name:'契约',tag:'契约',desc:'与灵兽缔结契约',effects:{契约兽:1,契约点:-10,灵性:3}},
+    {name:'建设',tag:'建设',desc:'修缮老宅、修路、兴村',effects:{声望:4,村民:4,现金:-6,体力:-8}},
+    {name:'经营',tag:'经营',desc:'出售动物产物赚钱',effects:{现金:6,契约点:2,饱食度:-3}},
+    {name:'委托',tag:'委托',desc:'完成村民委托赚点数',effects:{契约点:7,现金:5,声望:3,体力:-9}},
+    {name:'休息',tag:'休息',desc:'在家歇口气',effects:{体力:14,饱食度:6,健康:4}},
+    {name:'喂养',tag:'喂养',desc:'喂饱兽栏里的伙伴',effects:{饱食度:8,健康:3,灵性:2}}
+  ],
+  events:[
+    {id:'dier',at:2,title:'第一次抓捕',text:'你在后山竹林里布下陷阱，一只肥硕的竹鼠探头探脑地钻了进来。',choices:[
+      {tag:'收网',text:'快手收网，逮住它',effects:{契约点:6,现金:3,健康:-3}},
+      {tag:'观察',text:'先不动，看它怎么逃',effects:{技巧:4}},
+      {tag:'放生',text:'看它可怜，放它走',effects:{灵性:3,村民:2}}]},
+    {id:'heixiong',at:6,title:'黑熊出没',text:'深林腹地传来低沉的熊吼，有人怂恿你去猎一头黑熊回来立威。',choices:[
+      {tag:'设伏',text:'精心设伏，稳妥拿下',effects:{契约点:12,现金:8,健康:-8}},
+      {tag:'绕道',text:'不招惹猛兽，绕开',effects:{技巧:2,契约点:2}},
+      {tag:'硬刚',text:'直接冲上去硬碰硬',effects:{健康:-25,契约点:8,声望:4}}]},
+    {id:'shoujing',at:10,title:'偷猎者',text:'半夜山脚传来动静——一伙偷猎者摸黑进山，想盗猎村里的灵兽。',choices:[
+      {tag:'报警',text:'叫村民一起围堵',effects:{村民:6,声望:5,健康:-5}},
+      {tag:'独斗',text:'孤身驱赶偷猎者',effects:{健康:-18,声望:8,村民:4}},
+      {tag:'谈判',text:'私下交涉，劝其离开',effects:{村民:2,声望:1}}]},
+    {id:'hongshui',at:18,title:'山洪来袭',text:'连日暴雨，山洪冲垮了村口的石桥，农田被淹，人心惶惶。',choices:[
+      {tag:'抢险',text:'带契约兽一起抢险筑堤',effects:{村民:8,声望:6,体力:-15,健康:-6}},
+      {tag:'避灾',text:'暂避高处，保存实力',effects:{村民:-4,声望:-3}},
+      {tag:'求援',text:'去镇里求人帮忙',effects:{现金:-8,村民:3}}]}
+  ],
+  condEvents:[
+    {id:'eshi',cond:(r)=>statV(r,'饱食度')<=12,title:'饥肠辘辘',text:'粮袋见底，饿得头昏眼花，得赶紧想办法填饱肚子。',choices:[
+      {tag:'下厨',text:'翻出存货做顿饭',effects:{饱食度:15,现金:-3}},
+      {tag:'采摘',text:'去山里采野果野菜',effects:{饱食度:12,体力:-6,健康:-2}},
+      {tag:'赊账',text:'厚着脸皮去村里赊点粮',effects:{饱食度:14,村民:-3}}]},
+    {id:'shoushang',cond:(r)=>statV(r,'健康')<=20,title:'伤病缠身',text:'被野兽抓伤又淋了雨，你发起高烧，浑身发冷。',choices:[
+      {tag:'药草',text:'采草药煎熬内服',effects:{健康:18,体力:-8}},
+      {tag:'躺平',text:'卧床静养不出门',effects:{健康:12,体力:6}},
+      {tag:'硬扛',text:'不当回事，照常干活',effects:{健康:-10,声望:2}}]}
+  ],
+  randoms:[
+    {weight:16,title:'野鸡惊飞',text:'一只五彩野鸡从草丛里扑棱棱飞出，正是加餐的好机会。',effects:{饱食度:6,现金:2}},
+    {weight:14,title:'灵泉涌出',text:'后山灵泉汩汩涌出，喝一口神清气爽。',effects:{健康:5,灵性:2}},
+    {weight:15,title:'鼠患',text:'田里的田鼠成灾，啃食庄稼。',effects:{现金:-3,饱食度:-3}},
+    {weight:13,title:'老人赠物',text:'村长家的老猫叼来一只野兔送你。',effects:{现金:3,村长:2}},
+    {weight:12,title:'节气丰年',text:'风调雨顺，庄稼长势喜人。',effects:{现金:3,村民:2}}
+  ],
+  endings:[
+    {cond:(r)=>statV(r,'健康')<=0,rank:'壮志未酬',title:'病倒山中',text:'一场大病夺走了你的力气。雾隐村的复兴之路戛然而止，山里的灵兽依旧自由地奔跑，只是再没有人与它们缔结契约了。'},
+    {cond:(r)=>statV(r,'契约兽')>=12&&statV(r,'声望')>=80&&r.t>=36,rank:'世外桃源',title:'万物有灵 · 桃源既成',text:'三年之期届满，十二生肖神兽尽数归位。雾隐村焕然一新，村民们管你叫「动物大师」。你站在山巅望着炊烟袅袅的村庄，万物有灵，众生相安——这就是你亲手写下的桃源。'},
+    {cond:(r)=>r.t>=36,rank:'略有小成',title:'寻常山民',text:'三年过去，村庄有了起色但远非桃源。你与几只灵兽为伴，过着还算自在的山野日子。山水无言，岁月静好，也算是另一种圆满。'},
+    {cond:(r)=>statV(r,'契约兽')>=12,rank:'神兽集齐',title:'十二生肖 · 契约圆满',text:'十二生肖神兽尽数与你缔结契约，天地灵气汇聚，雾隐村一夜之间繁花盛开。传说就此流传：山中有位能与万物对话的动物大师。'}
+  ]
+},
+/* ---------- 5. 作者模拟器 · 笔耕不辍 ---------- */
+{
+  id:'writer', title:'作者模拟器 · 笔耕不辍', subtitle:'网文写作 · 文坛沉浮', genre:'创作', author:'内置', timeUnit:'1回合=1周',
+  tagline:'执笔为剑，在网文的江湖里杀出一条血路。',
+  chips:['写作','网文','逆袭'],
+  palette:{panel:'#F5F0E8',border:'#2C3E50',titlebar:'#C0392B',title:'#FFFFFF',accent:'#C9A45C',body:'#3F3A34',dim:'#8C8578',warn:'#C0392B',ok:'#6BA38E',chipbg:'#ece5d6',chipfg:'#3f3a34',chipsb:'#d5ccb6'},
+  opening:'你是一名刚在网文平台注册的新人作者。笔名、性别、出身、写作天赋，全由你自己决定。\n\n这个圈子远比想象中残酷：数据会崩、书会被封、作者会扑街、抄袭会爆雷。大神能碾压新人，写崩了真的会掉收藏。你握紧键盘，在文坛的暗流里，准备写下第一行字。',
+  goal:'目标：从扑街写手，写出属于自己的爆款作品。',
+  timeLabel:(t)=>{const y=(t/48|0)+1;const w=t%48+1;return '签约第'+y+'年 · 第'+w+'周';},
+  stats:[
+    {k:'创造力',label:'创造力',kind:'属性',min:0,max:100,v:50,color:'#C0392B'},
+    {k:'文笔',label:'文笔',kind:'属性',min:0,max:100,v:50,color:'#C9A45C'},
+    {k:'想象力',label:'想象力',kind:'属性',min:0,max:100,v:50,color:'#6BA38E'},
+    {k:'耐力',label:'耐力',kind:'属性',min:0,max:100,v:50,color:'#C9A45C'},
+    {k:'社交力',label:'社交力',kind:'属性',min:0,max:100,v:50,color:'#8C8578'},
+    {k:'商业头脑',label:'商业头脑',kind:'属性',min:0,max:100,v:50,color:'#C0392B'},
+    {k:'灵感',label:'灵感',kind:'状态',min:0,max:100,v:70,color:'#C0392B'},
+    {k:'精力',label:'精力',kind:'状态',min:0,max:100,v:75,color:'#6BA38E'},
+    {k:'压力',label:'压力',kind:'状态',min:0,max:100,v:30,color:'#C0392B'},
+    {k:'健康',label:'健康',kind:'状态',min:0,max:100,v:90,color:'#6BA38E'},
+    {k:'稿费',label:'稿费',kind:'资源',min:0,max:200,v:10,color:'#C9A45C'},
+    {k:'收藏',label:'收藏',kind:'资源',min:0,max:100,v:15,color:'#C9A45C'},
+    {k:'订阅',label:'订阅',kind:'资源',min:0,max:100,v:10,color:'#C9A45C'},
+    {k:'编辑',label:'编辑好感',kind:'关系',min:0,max:100,v:45,color:'#8C8578'},
+    {k:'读者缘',label:'读者缘',kind:'关系',min:0,max:100,v:40,color:'#C9A45C'}
+  ],
+  commands:[
+    {name:'写作',tag:'写作',desc:'奋笔疾书，码出新章节',effects:{文笔:3,稿费:3,灵感:-9,精力:-8}},
+    {name:'更新',tag:'更新',desc:'准时更新，养读者',effects:{收藏:5,订阅:5,读者缘:3,灵感:-4,精力:-5}},
+    {name:'签约',tag:'签约',desc:'谈合约、谈改编',effects:{稿费:6,商业头脑:2,压力:4}},
+    {name:'社交',tag:'社交',desc:'混作者群、约编辑吃饭',effects:{社交力:3,编辑:4,压力:-5}},
+    {name:'粉丝互动',tag:'粉丝',desc:'回评论、办活动拉人气',effects:{读者缘:5,收藏:3,精力:-6}},
+    {name:'进修',tag:'进修',desc:'读书充电、研究爆款',effects:{想象力:3,文笔:2,灵感:6,精力:-5}},
+    {name:'休息',tag:'休息',desc:'放空大脑，好好睡一觉',effects:{精力:13,健康:4,压力:-8,灵感:4}},
+    {name:'版权运营',tag:'版权',desc:'谈IP授权、卖影视改编',effects:{商业头脑:3,稿费:8,存款:4,精力:-4}}
+  ],
+  events:[
+    {id:'qianyue',at:2,title:'签约之约',text:'编辑私信你：「作品潜力不错，要不要聊聊签约？」这是一个改变命运的十字路口。',choices:[
+      {tag:'签约',text:'果断签约，拿全勤福利',effects:{稿费:6,编辑:5,压力:5}},
+      {tag:'观望',text:'先看看其它平台条件',effects:{商业头脑:3,编辑:-2}},
+      {tag:'拒签',text:'自由创作，不签平台',effects:{压力:-6,稿费:-2}}]},
+    {id:'tuijian',at:6,title:'推荐位',text:'编辑给你安排了一个推荐位，能否把握就看这本的成绩。',choices:[
+      {tag:'爆更',text:'趁着推荐位拼命爆更',effects:{收藏:10,订阅:8,精力:-15,健康:-3}},
+      {tag:'稳更',text:'维持稳定更新节奏',effects:{收藏:5,订阅:4}},
+      {tag:'藏拙',text:'故意放缓，吊读者胃口',effects:{收藏:2,读者缘:-3}}]},
+    {id:'chaoxi',at:10,title:'抄袭指控',text:'有人发长文指控你的新书「融梗抄袭」，评论区吵翻了天。',choices:[
+      {tag:'自证',text:'晒创作过程，正面回应',effects:{读者缘:4,声望:2,精力:-6}},
+      {tag:'沉默',text:'冷处理，不回应',effects:{读者缘:-5,收藏:-4}},
+      {tag:'反诉',text:'直接走法律途径维权',effects:{压力:12,读者缘:2,稿费:-5}}]},
+    {id:'kabing',at:14,title:'卡文危机',text:'写到关键剧情，你对着屏幕大脑一片空白，灵感枯竭。',choices:[
+      {tag:'硬写',text:'逼自己往下写，水也要水出来',effects:{灵感:-8,文笔:-2,稿费:3}},
+      {tag:'散心',text:'出门走走，换换脑子',effects:{灵感:8,精力:-3}},
+      {tag:'重写',text:'推翻大纲，另起炉灶',effects:{想象力:4,收藏:-3,稿费:-2}}]},
+    {id:'baozhong',at:20,title:'断更风波',text:'你因为家里有事断更了三天，读者群炸了，催更消息刷屏。',choices:[
+      {tag:'补更',text:'连夜爆更三章谢罪',effects:{收藏:4,读者缘:4,精力:-12,健康:-2}},
+      {tag:'道歉',text:'发单章诚恳道歉',effects:{读者缘:2,收藏:-1}},
+      {tag:'硬气',text:'不惯着，爱看不看',effects:{读者缘:-8,收藏:-5}}]}
+  ],
+  condEvents:[
+    {id:'kawen',cond:(r)=>statV(r,'灵感')<=10,title:'灵感枯竭',text:'脑子里空荡荡的，一个字都憋不出来，光标在空白文档上闪烁。',choices:[
+      {tag:'充电',text:'看书、刷视频、找素材',effects:{灵感:20,精力:-5}},
+      {tag:'硬撑',text:'灌咖啡，死磕到底',effects:{灵感:8,健康:-5,压力:8}},
+      {tag:'请假',text:'跟读者请个假休息',effects:{灵感:15,读者缘:-3}}]},
+    {id:'yujin',cond:(r)=>statV(r,'健康')<=15,title:'住院',text:'长期熬夜码字，身体终于发出了警报，你被送进了医院。',choices:[
+      {tag:'安心',text:'安心养病，停更两周',effects:{健康:30,精力:10,读者缘:-5,收藏:-4}},
+      {tag:'病房写',text:'病床上也要坚持更新',effects:{健康:-8,收藏:2,读者缘:3}}]}
+  ],
+  randoms:[
+    {weight:16,title:'灵感闪现',text:'夜里梦中突然蹦出绝妙剧情，赶紧爬起来记下来。',effects:{灵感:6,文笔:2}},
+    {weight:14,title:'读者打赏',text:'一位豪爽读者大手一挥打赏了你。',effects:{稿费:5,读者缘:2}},
+    {weight:15,title:'差评轰炸',text:'一波差评刷上来，心态有点崩。',effects:{压力:4,收藏:-1}},
+    {weight:13,title:'编辑约稿',text:'编辑发来一个热门题材邀约。',effects:{编辑:3,灵感:3}},
+    {weight:12,title:'版权问询',text:'有影视公司来问改编意向。',effects:{稿费:4,商业头脑:2}}
+  ],
+  endings:[
+    {cond:(r)=>statV(r,'压力')>=100,rank:'销声匿迹',title:'弃坑离场',text:'压力终于压垮了你，你默默删掉了后台的存稿，留下一句「对不起，写不动了」便从此销声匿迹。网文圈日新月异，很快再没人记得你。'},
+    {cond:(r)=>statV(r,'健康')<=0,rank:'黯然离场',title:'积劳成疾',text:'长期的爆更耗尽了你的身体。你躺在病床上，看着后台的数据一点点滑落，却再无力气敲下一个字。'},
+    {cond:(r)=>r.t>=80&&statV(r,'收藏')>=85&&statV(r,'稿费')>=80,rank:'封神之路',title:'一书封神',text:'你的作品霸榜数月，版权费滚滚而来，影视改编落定。你从扑街写手蜕变成圈内人人称羡的大神。笔耕不辍，终见天光。'},
+    {cond:(r)=>r.t>=80,rank:'坚持到底',title:'小有天地',text:'你的书不算爆，但有一批铁杆读者一路追更。稿费够生活，写作也成了习惯。你没有封神，但在这条路上坚持了下来——这本身就不容易。'}
+  ]
+},
+/* ---------- 6. 仙模拟器 · 问道长生 ---------- */
+{
+  id:'xian', title:'仙模拟器 · 问道长生', subtitle:'高自由修仙 · 大道三千', genre:'修仙', author:'内置', timeUnit:'1回合=1月',
+  tagline:'一朝入道，与天争寿，问一句长生何在。',
+  chips:['修仙','高自由','长生'],
+  palette:{panel:'#FBF8F1',border:'#6FA698',titlebar:'#6FA698',title:'#FFFFFF',accent:'#C9A45C',body:'#3F3A34',dim:'#8a8578',warn:'#C05F55',ok:'#6BA38E',chipbg:'#e8f1ed',chipfg:'#3f665c',chipsb:'#c6dcd5'},
+  opening:'九州大千世界，灵气弥漫，宗门林立。你不过是修真界一名刚测出灵根的小小修士——性别、出身、灵根、体质、姓名，皆由你自己决定。\n\n天道无情，弱肉强食。境界高于你的对手真的能碾压杀你，闭关太久真的会寿元耗尽坐化。你要在这残酷的修仙路上，求一个长生道果。',
+  goal:'目标：一路修炼，问道长生，终证飞升。',
+  timeLabel:(t)=>{const y=(t/12|0)+1;const m=t%12+1;return '入道'+y+'年 · '+m+'月';},
+  stats:[
+    {k:'资质',label:'资质',kind:'属性',min:0,max:100,v:50,color:'#6FA698'},
+    {k:'悟性',label:'悟性',kind:'属性',min:0,max:100,v:50,color:'#6FA698'},
+    {k:'神识',label:'神识',kind:'属性',min:0,max:100,v:50,color:'#6FA698'},
+    {k:'遁速',label:'遁速',kind:'属性',min:0,max:100,v:50,color:'#6FA698'},
+    {k:'道心',label:'道心',kind:'属性',min:0,max:100,v:50,color:'#C9A45C'},
+    {k:'仙缘',label:'仙缘',kind:'属性',min:0,max:100,v:50,color:'#C9A45C'},
+    {k:'气血',label:'气血',kind:'状态',min:0,max:100,v:80,color:'#C05F55'},
+    {k:'灵力',label:'灵力',kind:'状态',min:0,max:100,v:70,color:'#6FA698'},
+    {k:'寿元',label:'寿元',kind:'状态',min:0,max:100,v:90,color:'#C9A45C'},
+    {k:'修为',label:'修为',kind:'状态',min:0,max:100,v:10,color:'#6FA698'},
+    {k:'灵石',label:'灵石',kind:'资源',min:0,max:200,v:40,color:'#C9A45C'},
+    {k:'功德',label:'功德',kind:'关系',min:0,max:100,v:50,color:'#6FA698'},
+    {k:'宗门',label:'宗门好感',kind:'关系',min:0,max:100,v:30,color:'#6FA698'},
+    {k:'道侣',label:'道侣缘分',kind:'关系',min:0,max:100,v:20,color:'#C05F55'}
+  ],
+  commands:[
+    {name:'修炼',tag:'修炼',desc:'引气入体，增进修为',effects:{修为:5,灵力:-8,气血:-2,灵石:-1}},
+    {name:'突破',tag:'突破',desc:'冲击瓶颈，一步登天',effects:{修为:16,气血:-12,寿元:-2,灵力:-10}},
+    {name:'悟道',tag:'悟道',desc:'静心参悟，明澈道心',effects:{道心:4,悟性:3,修为:1}},
+    {name:'洞府',tag:'洞府',desc:'闭关潜修，稳固根基',effects:{修为:6,灵石:3,寿元:-1}},
+    {name:'坊市',tag:'坊市',desc:'交易法宝丹药灵石',effects:{灵石:9,仙缘:2}},
+    {name:'宗门',tag:'宗门',desc:'接宗门任务换资源',effects:{灵石:6,宗门:4,修为:2,气血:-5}},
+    {name:'技艺',tag:'技艺',desc:'炼丹 / 炼器 / 制符',effects:{灵石:-5,气血:4,修为:3,悟性:1}},
+    {name:'游历',tag:'游历',desc:'云游四方，撞仙缘',effects:{道侣:4,仙缘:3,灵石:-3}}
+  ],
+  events:[
+    {id:'linggen',at:1,title:'测灵根',text:'宗门广场上，测灵碑光华流转。轮到你时，碑上亮起的光芒让几位长老微微动容。',choices:[
+      {tag:'坦然',text:'不骄不躁，静待安排',effects:{道心:3,宗门:3}},
+      {tag:'打听',text:'私下打听各峰优劣',effects:{悟性:2,宗门:1}},
+      {tag:'藏锋',text:'刻意压低资质，低调行事',effects:{仙缘:3}}]},
+    {id:'dushijie',at:4,title:'渡劫惊雷',text:'突破在即，九天之上劫云翻涌，雷劫锁定了你——成则更进一步，败则道基尽毁。',choices:[
+      {tag:'硬抗',text:'以肉身硬抗雷劫',effects:{修为:15,气血:-20,道心:3,寿元:-3}},
+      {tag:'借宝',text:'祭出防御法宝挡劫',effects:{灵石:-15,修为:12,气血:-8}},
+      {tag:'避劫',text:'强行压下境界，择日再渡',effects:{修为:-3,灵力:-5,道心:-2}}]},
+    {id:'moxiu',at:7,title:'魔修劫掠',text:'外出采药时遭遇魔修伏击，对方境界高你一线，杀意凛然。',choices:[
+      {tag:'死战',text:'拼死一战，绝不退缩',effects:{气血:-22,修为:4,道心:2,功德:2}},
+      {tag:'逃遁',text:'祭遁光，全力脱身',effects:{遁速:4,气血:-8,灵石:-5}},
+      {tag:'智斗',text:'虚张声势，寻机反杀',effects:{悟性:3,气血:-10,功德:2}}]},
+    {id:'mijing',at:11,title:'秘境现世',text:'上古秘境在宗门附近现世，各大势力云集，机缘与凶险并存。',choices:[
+      {tag:'深入',text:'直闯秘境核心夺宝',effects:{仙缘:6,灵石:12,气血:-12,寿元:-1}},
+      {tag:'外围',text:'在外围捡漏，稳中求进',effects:{灵石:5,仙缘:2}},
+      {tag:'退出',text:'不贪机缘，明哲保身',effects:{道心:2}}]}
+  ],
+  condEvents:[
+    {id:'shouyuan',cond:(r)=>statV(r,'寿元')<=15,title:'寿元将近',text:'大限将至，你白发渐生，气息衰微。长生路渺茫，你还有未竟的心愿。',choices:[
+      {tag:'冲刺',text:'燃烧最后的生命冲击突破',effects:{修为:25,寿元:-12,气血:-15}},
+      {tag:'寻药',text:'倾尽家财求续命仙丹',effects:{灵石:-25,寿元:20}},
+      {tag:'托付',text:'把道统托付后人，坦然待死',effects:{道心:8,功德:5}}]},
+    {id:'ganshou',cond:(r)=>statV(r,'气血')<=15,title:'重伤濒死',text:'道体受创严重，灵力紊乱，体内仿佛有火在烧。',choices:[
+      {tag:'闭关',text:'封山闭关，强行压伤',effects:{气血:16,灵力:-8}},
+      {tag:'求丹',text:'遍寻灵药疗伤',effects:{灵石:-15,气血:22}},
+      {tag:'硬撑',text:'咬牙硬撑，照常行事',effects:{气血:-10,修为:2}}]}
+  ],
+  randoms:[
+    {weight:15,title:'灵兽认主',text:'一只灵兽主动凑到你脚边蹭来蹭去。',effects:{仙缘:3,灵石:2}},
+    {weight:14,title:'遗落洞府',text:'你在山间发现一处前人遗落的洞府。',effects:{灵石:6,修为:2}},
+    {weight:16,title:'心魔滋生',text:'修炼时心魔暗生，道心不稳。',effects:{道心:-3,灵力:-3}},
+    {weight:13,title:'大能传法',text:'一位路过的前辈点播了你几句。',effects:{悟性:4,修为:2}},
+    {weight:12,title:'坊市捡漏',text:'你在坊市以低价淘到一件好物。',effects:{灵石:5,仙缘:1}}
+  ],
+  endings:[
+    {cond:(r)=>statV(r,'寿元')<=0,rank:'道消身死',title:'坐化道陨',text:'油尽灯枯，你在洞府中盘坐而终，身后只留下一枚道简，静待有缘人。长生路上，终究败给了时间。'},
+    {cond:(r)=>statV(r,'气血')<=0,rank:'身死道消',title:'陨落尘寰',text:'仙途多舛，你终究没能躲过那一劫。神魂散去，重归天地。九州之大，少了一个求道的身影。'},
+    {cond:(r)=>r.t>=120&&statV(r,'修为')>=100&&statV(r,'道心')>=90&&statV(r,'寿元')>=50,rank:'证道飞升',title:'飞升上界',text:'天劫九重，你以无上道心一一渡过。飞升之门缓缓开启，霞光万道。你回头望了一眼人间，然后迈步踏入天门——长生之道，自此始也。'},
+    {cond:(r)=>r.t>=120,rank:'人间真仙',title:'逍遥仙途',text:'你虽未飞升，却已在人间修得大逍遥。云游九州，济世渡人，寿元绵长。仙路漫漫，你以自己的方式，寻到了长生之外的答案。'}
+  ]
+}
+];
+
+/* 种子：确保内置模拟器都在库中 */
+function seedLibrary(){
+  const lib=loadLibrary(); let changed=false;
+  BUILTIN.forEach(s=>{ if(!lib.find(x=>x.id===s.id)){lib.unshift(s);changed=true;} });
+  if(changed)saveLibrary(lib);
+}
+
+/* ============================================================
+   导入设定文档 → 生成新模拟器
+   ============================================================ */
+const STAT_KIND={
+  体力:'状态',精力:'状态',健康:'状态',灵力:'状态',内力:'状态',气血:'状态',压力:'状态',
+  饱食:'状态',灵感:'状态',寿元:'状态',士气:'状态',军心:'状态',民心:'状态',心情:'状态',心情值:'状态',
+  银两:'资源',灵石:'资源',现金:'资源',国库:'资源',零花钱:'资源',稿费:'资源',契约点:'资源',存款:'资源',
+  金币:'资源',金钱:'资源',资源:'资源',粮草:'资源',
+  好感:'关系',声望:'关系',名声:'关系',善恶:'关系',功德:'关系',道侣:'关系',宗门:'关系',死党:'关系',
+  粉丝:'关系',忠诚:'关系',村民:'关系',村长:'关系',缘分:'关系',人气:'关系',读者缘:'关系'
+};
+function kindOf(name){
+  if(STAT_KIND[name])return STAT_KIND[name];
+  if(/好感|声望|名声|善恶|功德|道侣|宗门|死党|粉丝|忠诚|缘分|人气/.test(name))return'关系';
+  if(/点|两|币|钱|金|石|粮|饷|存款|稿费/.test(name))return'资源';
+  if(/力|精|血|神|寿|饱|压|力|感|缘|心|气/.test(name))return'状态';
+  return'属性';
+}
+function uniqueArr(a){return [...new Set(a.filter(Boolean))];}
+/* 按需加载 JSZip（jsdelivr → cdnjs 双镜像回退），仅导入 docx 时触发，游玩全程离线 */
+let _jszipPromise=null;
+function loadJSZip(){
+  if(window.JSZip)return Promise.resolve(JSZip);
+  if(_jszipPromise)return _jszipPromise;
+  _jszipPromise=new Promise(res=>{
+    const srcs=['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
+    (function tryLoad(i){
+      if(i>=srcs.length){toast('加载解析组件失败，请检查网络后重试');return res(null);}
+      const s=document.createElement('script');s.src=srcs[i];
+      s.onload=()=>res(window.JSZip||null);s.onerror=()=>tryLoad(i+1);
+      document.head.appendChild(s);
+    })(0);
+  });
+  return _jszipPromise;
+}
+function extractTextFromDocx(JZ,buf){
+  return JZ.loadAsync(buf).then(zip=>zip.file('word/document.xml').async('string')).then(xml=>{
+    xml=xml.replace(/<w:tab\/>/g,'\t').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'');
+    return xml.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  });
+}
+function parseSimDoc(text){
+  const t=text||'';
+  /* 标题 */
+  let title=(t.match(/《([^》]+)》/)||[])[1]||'';
+  if(!title){title=t.split('\n').map(s=>s.trim()).find(s=>s.length>=2&&s.length<=24)||'新模拟器';}
+  /* 配色 */
+  const hex=[...t.matchAll(/#([0-9a-fA-F]{6})/g)].map(m=>'#'+m[1].toUpperCase());
+  const dark=hex.filter(h=>!['FF','FB','FE','FD','F5','F0','E8','EF','F6','FA','FC'].includes(h.slice(1,3)));
+  const main=dark[0]||hex[0]||'#9E2F2F';
+  const accent=dark[1]||'#C9A45C';
+  const panel=(hex.find(h=>['FDF','FB','FE','F5','F0','F6','EF','FA','FC'].includes(h.slice(1,4)))||'#FDF6E3');
+  /* 属性名：常见模拟器属性词白名单 + 上下文加权（出现在「影响/消耗/决定…」后优先） */
+  const STAT_WORDS=['智力','情商','体魄','魅力','家境','自律','体力','精力','压力','成绩','零花钱','纪律分','创造力','文笔','想象力','耐力','社交力','商业头脑','灵感','健康','稿费','存款','收藏','订阅','读者缘','编辑','根骨','悟性','身法','臂力','气运','内力','气血','伤势','银两','声望','善恶','门派','体能','灵性','技巧','契约点','契约兽','现金','饱食度','民心','军心','皇权','威望','暴戾','国库','粮草','辽东防线','流寇','后金','资质','神识','遁速','道心','仙缘','寿元','修为','灵石','功德','宗门','道侣','好感','幸运','容貌','知识','财运','名气','兵员','粮食','兵力'];
+  const score={};
+  STAT_WORDS.forEach(w=>{
+    const kw=t.search(new RegExp(w+'[：:]?\\s{0,3}(影响|决定|消耗|关乎|上限|增加|减少|决定属性)'));
+    const plain=t.indexOf(w);
+    if(kw>=0)score[w]=kw;
+    else if(plain>=0)score[w]=plain+100000;
+  });
+  let statNames=Object.keys(score).sort((a,b)=>score[a]-score[b]);
+  if(statNames.length<4)statNames=uniqueArr([...statNames,...['精力','体力','健康','资源']]);
+  statNames=statNames.slice(0,12);
+  /* 指令 */
+  let cmds=[];
+  const line=t.split('\n').find(l=>/指令|快捷指令/.test(l));
+  if(line){const after=line.replace(/^.*?[指令：:]/,'');cmds=after.split(/[\s、,，\/|]+/).filter(w=>w&&w.length<=4&&/^[\u4e00-\u9fa5]{2,4}$/.test(w));}
+  (t.match(/〔([\u4e00-\u9fa5]{2,4})〕/g)||[]).forEach(x=>cmds.push(x.slice(1,-1)));
+  let cmdNames=uniqueArr(cmds);
+  if(cmdNames.length<3)cmdNames=uniqueArr([...cmdNames,...['行动','冒险','休息','经营']]);
+  cmdNames=cmdNames.slice(0,10);
+  /* 目标 */
+  let goal='';
+  (t.split('\n')).forEach(ln=>{const m=ln.match(/(目标|主线|最终目标)[：:]\s*(.+)/);if(m&&!goal)goal=m[2].slice(0,40);});
+  if(!goal)goal='向着你的目标，走下去。';
+  /* 开场白：前几个非空段落 */
+  const paras=t.split('\n').map(s=>s.trim()).filter(s=>s.length>=6&&!/^(一|二|三|四|五|第一部分|铁律|身份|玩家|目标|配色|状态|背景)/.test(s));
+  const opening=(paras.slice(0,4).join('\n')).slice(0,360)||('你开始了《'+title+'》的旅程。');
+  /* 时间制式 */
+  let unit='1回合=1回合';
+  if(/1\s*回合\s*=\s*1\s*个?\s*周|每\s*周|第\d+\s*周/.test(t))unit='1回合=1周';
+  else if(/1\s*回合\s*=\s*1\s*个?\s*月|每\s*月|每个月|1回合=1个月/.test(t))unit='1回合=1月';
+  return {
+    title:title.trim(), palette:{panel,border:main,titlebar:main,title:'#FFFFFF',accent,body:'#3F3A34',dim:'#8a8578',warn:'#C05F55',ok:'#5C8C6E',chipbg:'#efe8d8',chipfg:'#4a4034',chipsb:'#dcd2bc'},
+    statNames, cmdNames, goal, opening, unit
+  };
+}
+function buildSimFromParse(p){
+  const stats=p.statNames.map((n,i)=>({k:n,label:n,kind:kindOf(n),min:0,max:100,v:50,color:i%2?p.palette.accent:p.palette.border}));
+  /* 让前几个明显是"状态/资源"的默认值更合理 */
+  stats.forEach(s=>{
+    if(s.kind==='状态')s.v=80;
+    else if(s.kind==='资源')s.max=200;
+    else s.v=50;
+  });
+  const attr=stats.filter(s=>s.kind==='属性');
+  const bar=stats.filter(s=>s.kind==='状态');
+  const res=stats.filter(s=>s.kind==='资源');
+  const rel=stats.filter(s=>s.kind==='关系');
+  const commands=p.cmdNames.map((n,i)=>{
+    const fx={};
+    if(attr[i%attr.length])fx[attr[i%attr.length].k]=2;
+    if(bar[i%bar.length])fx[bar[i%bar.length].k]=-3;
+    if(res[i%res.length])fx[res[i%res.length].k]=3;
+    if(rel[i%rel.length])fx[rel[i%rel.length].k]=2;
+    return {name:n, tag:n, desc:'执行「'+n+'」', effects:fx};
+  });
+  const timeUnit=p.unit;
+  let timeLabel;
+  if(p.unit==='1回合=1周')timeLabel=(t)=>'第'+(t+1)+'周';
+  else if(p.unit==='1回合=1月')timeLabel=(t)=>{const y=(t/12|0)+1;return '第'+y+'年 · '+(t%12+1)+'月';};
+  else timeLabel=(t)=>'第'+(t+1)+'回合';
+  const endings=[
+    {cond:(r)=>r.t>=80,rank:'走向远方',title:'旅途终章',text:'你的旅程在此告一段落。走过的每一步都算数，往后的故事，交给时间。'},
+    {cond:(r)=>{const b=bar[0];return b&&statV(r,b.k)<=0;},rank:'力有不逮',title:'力竭而止',text:'你不堪重负，停下了脚步。但故事没有真正结束——只要你想，随时可以重来。'}
+  ];
+  const randoms=[
+    {weight:16,title:'意外收获',text:'一次寻常的行动，却带来了意想不到的转机。',effects:{}},
+    {weight:14,title:'风云变幻',text:'局势悄然生变，你需要随机应变。',effects:{}}
+  ];
+  return {
+    id:'import'+Date.now(),
+    title:p.title, subtitle:'由设定文档自动生成', genre:'通用', author:'导入',
+    tagline:'解析设定文档生成的模拟器', timeUnit,
+    chips:['导入','自动生成'],
+    palette:p.palette,
+    opening:p.opening, goal:p.goal,
+    timeLabel, stats, commands, randoms, endings, _imported:true
+  };
+}
+let parsePreview=null;
+function renderParsePreview(p){
+  $('#steps').children[0].classList.remove('on');$('#steps').children[1].classList.add('on');
+  const sw=(p.palette.panel+' '+p.palette.border+' '+p.palette.accent).split(' ').map(c=>`<span class="dot" style="background:${c};width:22px;height:22px;box-shadow:0 0 0 2px #fff,0 0 0 3px #ddd"></span>`).join('');
+  $('#parse-result').innerHTML=`
+  <div class="result-panel">
+    <div class="head"><h3><span class="dot" style="background:${p.palette.border}"></span>解析完成 · 预览</h3><button class="btn ghost" data-pp="re">重新选择</button></div>
+    <div class="field"><label>模拟器名称</label><input type="text" id="pp-title" value="${esc(p.title)}"></div>
+    <div class="field"><label>主题配色 <span style="color:#aaa;font-weight:400">（自动识别）</span></label><div class="chips" style="align-items:center">${sw}</div></div>
+    <div class="field"><label>属性 / 状态 / 资源（可点击移除）</label><div class="chips" id="pp-stats">${p.statNames.map(n=>`<span class="c del" data-del="${esc(n)}">${esc(n)} ✕</span>`).join('')}</div></div>
+    <div class="field"><label>指令（可点击移除）</label><div class="chips" id="pp-cmds">${p.cmdNames.map(n=>`<span class="c del" data-dc="${esc(n)}">${esc(n)} ✕</span>`).join('')}</div></div>
+    <div class="field"><label>目标</label><input type="text" id="pp-goal" value="${esc(p.goal)}"></div>
+    <div class="field"><label>开场白</label><textarea id="pp-open">${esc(p.opening)}</textarea></div>
+    <div class="field"><label>时间制式</label><div class="chips">${['1回合=1回合','1回合=1周','1回合=1月'].map(u=>`<span class="c ${p.unit===u?'del':''}" data-unit="${esc(u)}">${esc(u)}</span>`).join('')}</div></div>
+    <div class="actions-row">
+      <button class="btn primary" data-pp="go">生成并加入工坊</button>
+      <button class="btn ghost" data-pp="cancel">取消</button>
+    </div>
+  </div>`;
+  /* 事件绑定 */
+  $('#parse-result').querySelector('[data-pp="re"]').onclick=()=>{$('#parse-result').innerHTML='';$('#file-input').click();};
+  $('#parse-result').querySelector('[data-pp="cancel"]').onclick=()=>{$('#parse-result').innerHTML='';resetSteps();};
+  $$('#pp-stats [data-del]').forEach(b=>b.onclick=()=>{const n=b.dataset.del;parsePreview.statNames=parsePreview.statNames.filter(x=>x!==n);renderParsePreview(parsePreview);});
+  $$('#pp-cmds [data-dc]').forEach(b=>b.onclick=()=>{const n=b.dataset.dc;parsePreview.cmdNames=parsePreview.cmdNames.filter(x=>x!==n);renderParsePreview(parsePreview);});
+  $$('[data-unit]').forEach(b=>b.onclick=()=>{parsePreview.unit=b.dataset.unit;renderParsePreview(parsePreview);});
+  $('#pp-title').addEventListener('input',e=>parsePreview.title=e.target.value);
+  $('#pp-goal').addEventListener('input',e=>parsePreview.goal=e.target.value);
+  $('#pp-open').addEventListener('input',e=>parsePreview.opening=e.target.value);
+  $('#parse-result').querySelector('[data-pp="go"]').onclick=confirmImport;
+  parsePreview.palette=parsePreview.palette; // keep palette for regenerated
+  $('#steps').children[2].classList.add('on');
+}
+function resetSteps(){$$('#steps .step').forEach((s,i)=>s.classList.toggle('on',i===0));}
+function confirmImport(){
+  if(!parsePreview)return;
+  const sim=buildSimFromParse(parsePreview);
+  const lib=loadLibrary();
+  if(lib.find(x=>x.title===sim.title)){toast('已存在同名模拟器，名称稍作调整');sim.title=sim.title+' · 新';}
+  lib.unshift(sim); saveLibrary(lib);
+  $('#parse-result').innerHTML='';
+  resetSteps();
+  toast('已生成并加入工坊：《'+sim.title+'》');
+  renderHome();
+  startPlay(sim.id);
+}
+function initImport(){
+  const dz=$('#dropzone');
+  dz.addEventListener('click',()=>$('#file-input').click());
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('hover');});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('hover'));
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('hover');const f=e.dataTransfer.files[0];if(f)handleFile(f);});
+  $('#file-input').addEventListener('change',e=>{const f=e.target.files[0];if(f)handleFile(f);});
+}
+function handleFile(file){
+  if(!/\.docx$/i.test(file.name)){toast('请上传 .docx 设定文档');return;}
+  const rd=new FileReader();
+  rd.onload=()=>{loadJSZip().then(JZ=>{
+    if(!JZ)return;
+    extractTextFromDocx(JZ,rd.result).then(text=>{
+      parsePreview=parseSimDoc(text,file.name);
+      renderParsePreview(parsePreview);
+    }).catch(()=>toast('文档解析失败，请确认是有效的 .docx 文件'));
+  });};
+  rd.readAsArrayBuffer(file);
+}
+initImport();
+
+/* ===== 初始渲染 ===== */
+seedLibrary();
+bindGlobal();
+renderHome();
+renderSaveCount();
+/* 占位：内置模拟器在此之后注入 */
+</script>
+</body>
+</html>
