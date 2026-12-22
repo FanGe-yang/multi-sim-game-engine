@@ -12,6 +12,9 @@
 |---|---|
 | 在线版（豆包网页） | https://4kxyte76rm9k9.doubao.link/app/app_17g7zdbjjz0 |
 | 本地版 | 下载 `index.html`，用浏览器打开即可，单文件、离线可玩 |
+| 安卓版 | 下载 `multi-sim-game-engine-v1.0.0.apk` 安装（Android 5.0+，约 73 KB） |
+
+APK 信息：包名 `com.dongfang.simworkshop`，应用名「模拟器工坊」，版本 v1.0.0，仅申请网络权限（加载字体与导入 docx 时的 JSZip 组件需要）。
 
 ---
 
